@@ -115,6 +115,37 @@
     on every preview refresh of unpublished draft content.
     {% endcomment %}
     {% if not request.is_preview %}{{ settings.wtrx.IntegrationSettings.head_html }}{% endif %}
+    {% comment %}
+    Sends Fundraise Up's checkout events to Simple Analytics, using its
+    JavaScript API (FundraiseUp.on, as in _actionkit_form.html). Fundraise
+    Up's installation snippet (in head_html above) queues .on() calls until
+    its library loads, so this can run straight after it. Does nothing when
+    Fundraise Up isn't installed (or in Wagtail's preview).
+    Metadata is anonymous: campaign ID and livemode (false for Fundraise Up
+    test donations) on every event, plus amount (including covered fees),
+    currency and frequency on completed donations. Never supporter details.
+    {% endcomment %}
+    <script>
+      (function () {
+        var fru = window.FundraiseUp;
+        if (!fru || typeof fru.on !== "function") { return; }
+        function send(name, details, withDonation) {
+          var meta = { livemode: !!(details && details.livemode) };
+          var campaign = details && details.campaign;
+          if (campaign && campaign.id) { meta.campaign = campaign.id; }
+          var donation = withDonation && details && details.donation;
+          if (donation) {
+            meta.amount = donation.amount;
+            meta.currency = donation.currency;
+            meta.frequency = donation.frequency || (donation.recurring ? "recurring" : "once");
+          }
+          window.sa_event(name, meta);
+        }
+        fru.on("checkoutOpen", function (details) { send("fru_checkout_open", details, false); });
+        fru.on("checkoutClose", function (details) { send("fru_checkout_close", details, false); });
+        fru.on("donationComplete", function (details) { send("fru_donation_complete", details, true); });
+      })();
+    </script>
 </head>
 <body class="font-body text-dark bg-light" data-internal-hosts="{% internal_link_hosts %}" data-new-tab-hint="{% trans '(opens in a new tab)' %}">
     {% comment %}
