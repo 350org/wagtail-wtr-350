@@ -91,6 +91,14 @@
     {% block extra_stylesheets %}{% endblock %}
     {% block extra_head %}{% endblock %}
     {% comment %}
+    Simple Analytics queue stub. SA itself loads from the admin
+    (Settings → Integrations → Custom body code), so it may be missing,
+    blocked or still loading when a page calls sa_event(). The stub queues
+    those calls for SA's script to send once it loads, and keeps sa_event()
+    safe to call when SA isn't there at all.
+    {% endcomment %}
+    <script>window.sa_event=window.sa_event||function(){var a=[].slice.call(arguments);window.sa_event.q?window.sa_event.q.push(a):window.sa_event.q=[a]};</script>
+    {% comment %}
     Integration head-injection markup (e.g. Fundraise Up's installation
     snippet, Google Tag Manager's own head snippet), plus
     IntegrationSettings.custom_head_html for a one-off script that doesn't
