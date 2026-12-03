@@ -517,6 +517,9 @@
             Never call it ahead of a redirect to an ActionKit-hosted page —
             ActionKit's own thank-you page counts the signup from action_id,
             so pushing here as well would count it twice.
+            Also sends the same event to Simple Analytics (sa_event, stubbed
+            in base.html so it's always safe to call). On a redirect, the
+            wait for GTM above also gives SA time to send its event first.
             {% endcomment %}
             var SIGNUP_EVENT_FALLBACK_MS = 2500;
 
@@ -526,6 +529,9 @@
                     event: "actionkit_signup",
                     ak_page: (pageInput && pageInput.value) || ""
                 };
+                if (typeof window.sa_event === "function") {
+                    window.sa_event("actionkit_signup", { ak_page: payload.ak_page });
+                }
                 if (typeof done === "function") {
                     var finished = false;
                     var finish = function () {
