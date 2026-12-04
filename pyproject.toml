@@ -41,7 +41,7 @@ dependencies = [
     # pins a reviewed commit on main. The archive form because the Docker image
     # has no git. To upgrade: change the SHA, then follow the package's
     # INSTALL.md "Upgrading" steps (migrate, check, agentmd_revoke_ineligible).
-    "wagtail-markdown-for-agents @ https://github.com/350org/Wagtail-Markdown-for-Agents-and-Statistics/archive/7deda05e954c2df9477b58e07109c49bc87feed5.zip",
+    "wagtail-markdown-for-agents @ https://github.com/350org/Wagtail-Markdown-for-Agents-and-Statistics/archive/a16116f017a3b1ea3d77eb44fde6a73438701389.zip",
 ]
 
 [project.optional-dependencies]
