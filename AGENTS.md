@@ -2015,3 +2015,45 @@ gate.
     user agent, so test the banner against a real 350.org page with a normal
     user agent and `service_workers="block"` (a service worker otherwise
     hides requests from Playwright routes).
+
+101. **Settings > Brand colors (`ThemeSettings`) overrides five color tokens
+    at runtime; a new hardcoded hex bypasses it.** Each field renders, only
+    when set, into one `<style id="wtr-brand-colors">:root{...}</style>`
+    after `main.css` in `base.html` and `block_preview.html`. Unlayered, so
+    it beats Tailwind's `@layer theme` defaults. The mapping (table in
+    `wtrx/theme.py`'s docstring): primary → `--color-primary` plus a
+    derived `--color-primary-50`…`950` ramp; navy → `--color-navy` plus the
+    `--color-secondary-*` ramp (600 stays theme.css's `var(--color-navy)`
+    alias, as does `--color-callout-navy`); red → `--color-callout-red`;
+    dark → `--color-dark`; light grey → `--color-light-grey`, a token added
+    for this that aliases `--color-neutral-100`, so the neutral ramp
+    (borders, disabled states) doesn't move with it. The `.wtr-bg-*` fills
+    and `.wtr-bg-fade-*` gradients follow because they read these tokens, so
+    **any new use of a brand color must go through its token**. A literal
+    hex in a template or in main.css won't follow the setting.
+    - **`--color-dark` is the body text color as well as the dark fill.**
+      That is deliberate: `bg-dark` is the footer, the hero panel, modal
+      close buttons and more, and splitting it from `text-dark` would mean
+      touching every one. The help text tells editors this.
+    - **Text color follows the fill's key, not its value.**
+      `LIGHT_BACKGROUND_COLORS` (pitfall #33) puts white text on every fill
+      except white and light grey. A light color in a "dark" slot would
+      leave white text on it unreadable. `ThemeSettings.clean()` therefore refuses
+      anything under 3:1 against white for the three CTA colors (the shipped
+      350 Blue is 3.9:1 and red 3.7:1, so 4.5:1 would reject the brand),
+      under 4.5:1 against white for dark, and under 4.5:1 against the
+      effective dark for light grey.
+    - **Never interpolate editor input into that `<style>`.** Values are
+      normalized to `#rrggbb` on save, and `theme_declarations()` re-checks
+      each against `^#[0-9a-f]{6}$` at render time and drops any that fail,
+      because a row can be written without going through the form.
+    - The derived ramps mix the base with white/black in sRGB at fixed
+      percentages calibrated to the hand-tuned 350 Blue ramp, so they are
+      only an approximation for other hues. The navy ramp's pale steps
+      differ from theme.css's (which walk lightness in hue), but only
+      600/700 are used.
+    - Cache purge needed no code: `connect_signals()` connects every
+      `BaseSiteSetting` in `wtrx`. Fundraise Up's own embedded form (its
+      Donate button stays 350 Blue) is styled in Fundraise Up's dashboard
+      (pitfall #95), so this setting can't reach it. The dormant
+      `[data-theme]` presets in theme.css are unrelated and untouched.

@@ -88,6 +88,14 @@
         <link rel="preload" as="image" fetchpriority="high" href="{{ hero.poster_url }}">
     {% endif %}
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    {% comment %}
+    Settings > Brand colors: a :root rule overriding theme.css's color
+    tokens, only for the colors an editor has set. After main.css so it also
+    wins on source order (it is unlayered, so it wins over Tailwind's
+    @layer theme regardless). Every value is validated #rrggbb -- see
+    ThemeSettings.css_overrides. Mirrored in block_preview.html.
+    {% endcomment %}
+    {% with theme_css=settings.wtrx.ThemeSettings.css_overrides %}{% if theme_css %}<style id="wtr-brand-colors">{{ theme_css }}</style>{% endif %}{% endwith %}
     {% block extra_stylesheets %}{% endblock %}
     {% block extra_head %}{% endblock %}
     {% comment %}

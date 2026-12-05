@@ -4,6 +4,13 @@
  * ============================================================
  *
  * Edit this file to re-theme the site for a client fork.
+ *
+ * Five colors can also be overridden per site, with no rebuild, from
+ * Settings > Brand colors (ThemeSettings, wtrx/theme.py): --color-primary
+ * and its ramp, --color-navy and the secondary ramp, --color-callout-red,
+ * --color-dark and --color-light-grey. Those render as a :root rule after
+ * this stylesheet, so a value set there wins over the one below; a blank
+ * setting leaves the value below in force.
  * Upstream (wagtail-wtr) rarely changes this file, so pulling
  * upstream updates should merge cleanly.
  *
@@ -130,6 +137,12 @@
    * apart. */
   --color-callout-navy: var(--color-navy);
   --color-callout-red:  #ed4b0c;
+
+  /* The "Light grey" background fill (.wtr-bg-light-grey). Its own token,
+   * aliasing the neutral step it has always been, so Settings > Brand colors
+   * can re-color the fill without moving the neutral ramp that borders,
+   * disabled states and card fills are drawn from. */
+  --color-light-grey: var(--color-neutral-100);
 
   /* Primary brand color — 350.org redesign blue (Figma: #0F81E8) */
   --color-primary:     #0f81e8;  /* Alias for wtr-btn and single-token re-theming */

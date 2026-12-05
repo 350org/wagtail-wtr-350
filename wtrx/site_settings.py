@@ -1,7 +1,9 @@
+from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.safestring import mark_safe
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel, ObjectList, TabbedInterface
 from wagtail.blocks import (
@@ -30,7 +32,21 @@ from .integrations.gtm import GoogleTagManagerConfigBlock
 from .integrations.registry import all_integrations, get_integration
 from .integrations.usercentrics import UsercentricsConfigBlock
 from .integrations.wagtail_forms import WagtailFormsConfigBlock
-from .validators import validate_balanced_html, validate_url_or_query_string
+from .theme import (
+    DEFAULT_DARK,
+    DEFAULT_LIGHT_GREY,
+    DEFAULT_NAVY,
+    DEFAULT_PRIMARY,
+    DEFAULT_RED,
+    MIN_CONTRAST_TEXT,
+    MIN_CONTRAST_UI,
+    WHITE,
+    contrast_ratio,
+    normalize_hex,
+    root_css,
+    theme_declarations,
+)
+from .validators import validate_balanced_html, validate_hex_color, validate_url_or_query_string
 
 
 # ---------------------------------------------------------------------------
@@ -616,6 +632,182 @@ class BrandingSEOSettings(BaseSiteSetting):
 
     class Meta:
         verbose_name = _("Branding & SEO")
+
+
+# "#rrggbb" is 7 characters; "#rgb" and a bare "rrggbb" are shorter.
+HEX_COLOR_MAX_LENGTH = 7
+
+
+def _hex_color_field(verbose_name, default, help_text):
+    return models.CharField(
+        max_length=HEX_COLOR_MAX_LENGTH,
+        blank=True,
+        validators=[validate_hex_color],
+        verbose_name=verbose_name,
+        help_text=format_lazy(help_text, default=default),
+    )
+
+
+def _hex_color_panel(field_name, default):
+    return FieldPanel(field_name, widget=forms.TextInput(attrs={"placeholder": default}))
+
+
+@register_setting(icon="sliders", order=15)
+class ThemeSettings(BaseSiteSetting):
+    """
+    Settings > Brand colors — the site's five core colors, so a site can be
+    re-colored without a code change or deploy.
+
+    Every field is optional: blank keeps the color theme.css ships with, and
+    with all five blank the site renders exactly as it would without this
+    model. ``css_overrides`` renders whatever is set as a ``:root`` rule in
+    ``<head>`` (wtrx/base.html and the block-preview template), overriding
+    the ``@theme`` tokens listed in wtrx/theme.py's docstring.
+
+    ``clean()`` rejects a color that would break the light/dark text pairing
+    the templates assume (see ``CONTRAST_RULES``) — templates pick text color
+    from the fill's *name* (``LIGHT_BACKGROUND_COLORS``), never from its value,
+    so a light "dark" color would otherwise put white text on a light panel.
+    """
+
+    primary_color = _hex_color_field(
+        _("primary CTA (350 Blue)"),
+        DEFAULT_PRIMARY,
+        _(
+            "Primary buttons, links on hover, the active nav underline and "
+            "the \"350 Blue\" background. Lighter and darker shades (hover "
+            "states, tints) are worked out from it. Leave blank for the "
+            "default, {default}."
+        ),
+    )
+    secondary_color = _hex_color_field(
+        _("secondary CTA / dark accent (350 Navy)"),
+        DEFAULT_NAVY,
+        _(
+            "Secondary buttons, nav hover and the \"Navy\" background. Leave "
+            "blank for the default, {default}."
+        ),
+    )
+    urgent_color = _hex_color_field(
+        _("urgent CTA / highlight accent (Red)"),
+        DEFAULT_RED,
+        _(
+            "The header's donate button, urgent buttons and the \"Red\" "
+            "background. Leave blank for the default, {default}."
+        ),
+    )
+    dark_color = _hex_color_field(
+        _("default dark background (Dark grey)"),
+        DEFAULT_DARK,
+        _(
+            "The \"Dark grey\" background, the footer and other dark panels. "
+            "This is also the site's dark text color, so it must stay dark. "
+            "Leave blank for the default, {default}."
+        ),
+    )
+    light_color = _hex_color_field(
+        _("default light background (Light grey)"),
+        DEFAULT_LIGHT_GREY,
+        _(
+            "The \"Light grey\" background. Leave blank for the default, "
+            "{default}."
+        ),
+    )
+
+    panels = [
+        MultiFieldPanel(
+            [
+                _hex_color_panel("primary_color", DEFAULT_PRIMARY),
+                _hex_color_panel("secondary_color", DEFAULT_NAVY),
+                _hex_color_panel("urgent_color", DEFAULT_RED),
+            ],
+            heading=_("Buttons and accents"),
+        ),
+        MultiFieldPanel(
+            [
+                _hex_color_panel("dark_color", DEFAULT_DARK),
+                _hex_color_panel("light_color", DEFAULT_LIGHT_GREY),
+            ],
+            heading=_("Backgrounds"),
+        ),
+    ]
+
+    COLOR_FIELDS = ("primary_color", "secondary_color", "urgent_color", "dark_color", "light_color")
+
+    class Meta:
+        verbose_name = _("Brand colors")
+
+    def effective(self, field_name, default):
+        """The color this field will render as: its own value, or ``default``."""
+        return getattr(self, field_name) or default
+
+    def contrast_rules(self):
+        """
+        ``(field, default, text color it carries, minimum ratio)`` per field.
+
+        White is the text on every fill except white and light grey
+        (``LIGHT_BACKGROUND_COLORS``), which carry the dark color.
+        """
+        dark = self.effective("dark_color", DEFAULT_DARK)
+        return [
+            ("primary_color", DEFAULT_PRIMARY, WHITE, MIN_CONTRAST_UI),
+            ("secondary_color", DEFAULT_NAVY, WHITE, MIN_CONTRAST_UI),
+            ("urgent_color", DEFAULT_RED, WHITE, MIN_CONTRAST_UI),
+            ("dark_color", DEFAULT_DARK, WHITE, MIN_CONTRAST_TEXT),
+            ("light_color", DEFAULT_LIGHT_GREY, dark, MIN_CONTRAST_TEXT),
+        ]
+
+    def clean(self):
+        super().clean()
+        # Field validators have already run, so anything left is valid hex
+        # in some spelling; store it one way.
+        for name in self.COLOR_FIELDS:
+            value = getattr(self, name)
+            if value:
+                try:
+                    setattr(self, name, normalize_hex(value))
+                except ValueError:
+                    pass  # already reported by validate_hex_color
+
+        errors = {}
+        for name, default, text_color, minimum in self.contrast_rules():
+            value = getattr(self, name)
+            if not value or not value.startswith("#") or len(value) != 7:
+                continue
+            ratio = contrast_ratio(value, text_color)
+            if ratio < minimum:
+                errors[name] = ValidationError(
+                    _(
+                        "%(color)s is too close to the %(text)s text that sits on it "
+                        "(contrast %(ratio)s:1, needs at least %(minimum)s:1)."
+                    ),
+                    code="low_contrast",
+                    params={
+                        "color": value,
+                        "text": _("white") if text_color == WHITE else _("dark"),
+                        "ratio": f"{ratio:.1f}",
+                        "minimum": f"{minimum:g}",
+                    },
+                )
+        if errors:
+            raise ValidationError(errors)
+
+    @property
+    def css_overrides(self):
+        """
+        A ``:root{...}`` rule for the colors that are set, or ``""``.
+
+        Safe to render unescaped: property names are fixed, and
+        ``theme_declarations()`` drops any value that isn't exactly
+        ``#rrggbb``.
+        """
+        return mark_safe(root_css(theme_declarations(
+            primary=self.primary_color,
+            navy=self.secondary_color,
+            red=self.urgent_color,
+            dark=self.dark_color,
+            light_grey=self.light_color,
+        )))
 
 
 @register_setting(icon="list-ul", order=20)

@@ -38,8 +38,9 @@ wagtail-wtr/
 │   ├── models.py                       # BasePage, HeroMixin, HomePage, ContentPage,
 │   │                                   #   IndexPage, FormField, FormPage
 │   ├── views.py                        # search() view
-│   ├── site_settings.py                # BrandingSEOSettings, NavigationSettings,
+│   ├── site_settings.py                # BrandingSEOSettings, ThemeSettings, NavigationSettings,
 │   │                                   #   FooterSettings, IntegrationSettings
+│   ├── theme.py                        # Brand-color ramp/contrast helpers for ThemeSettings
 │   ├── images.py                       # CustomImage, Rendition
 │   ├── templatetags/
 │   │   ├── __init__.py
@@ -498,6 +499,24 @@ class BasePage(Page):
 | favicon | ForeignKey to CustomImage | No |
 | default_meta_image | ForeignKey to CustomImage | No |
 | site_description | TextField | No |
+
+### Settings > Brand colors (`ThemeSettings`)
+
+Five optional hex colors that override `theme.css`'s tokens per site, with no
+rebuild or deploy. Blank keeps the shipped value; with all five blank nothing
+is rendered. Helpers in `wtrx/theme.py`.
+
+| Field | Default | Drives |
+|---|---|---|
+| primary_color — Primary CTA (350 Blue) | `#0f81e8` | `--color-primary` + derived `--color-primary-50`…`950` |
+| secondary_color — Secondary CTA / dark accent (350 Navy) | `#024582` | `--color-navy` (aliased by `secondary-600`, `callout-navy`) + derived `--color-secondary-*` |
+| urgent_color — Urgent CTA / highlight accent (Red) | `#ed4b0c` | `--color-callout-red` |
+| dark_color — Default dark background (Dark grey) | `#17292e` | `--color-dark` (also the dark *text* color) |
+| light_color — Default light background (Light grey) | `#f5f5f5` | `--color-light-grey` (new alias of `--color-neutral-100`) |
+
+`clean()` normalizes to `#rrggbb` and refuses a color that would cross the
+light/dark line the templates assume (≥3:1 against white for the three CTA
+colors, ≥4.5:1 for dark against white and for light grey against dark).
 
 ### Settings > Navigation (`NavigationSettings`)
 
@@ -1615,3 +1634,17 @@ root URL and its own per-Site settings rows.)
   when none were. Fixed, plus a `URLs:` line stating which case the run is in,
   both covered by tests.
 - [x] `AGENTS.md` pitfalls #65–#76, `README.md` "Languages", this entry
+
+### Phase 19: Per-site brand colors — ✅ COMPLETE
+
+- [x] `ThemeSettings` (Settings > Brand colors): five optional hex fields,
+  migration `0105_theme_settings`.
+- [x] `wtrx/theme.py`: normalization, a 50–950 ramp derived from one base
+  color (calibrated against the hand-tuned 350 Blue ramp), WCAG contrast.
+- [x] `:root` override rendered after `main.css` in `wtrx/base.html` and the
+  block-preview template; only validated `#rrggbb` ever reaches it.
+- [x] `--color-light-grey` token so the Light grey fill can change without
+  moving the neutral ramp.
+- [x] Cache purge on save comes free from `connect_signals()`' discovery of
+  every `BaseSiteSetting`.
+- [x] `wtrx/tests/test_theme.py`; `AGENTS.md` pitfall #101.
