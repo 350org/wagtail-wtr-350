@@ -200,7 +200,7 @@ fork-specific configuration stay on your fork.
 | `wagtail_wtr/settings/base.py` | `WAGTAIL_SITE_NAME`, `WTRX_DONATION_PLATFORM`, `WTRX_SIGNUP_PLATFORM`, `LANGUAGES` |
 | `templates/` | Override or extend any template (shadow `templates/wtrx/<path>`) |
 | `static_src/javascript/` | Add site-specific JS components |
-| Wagtail admin | Settings > Branding, Navigation, Footer, Integrations |
+| Wagtail admin | Settings > Branding, Brand colors, Navigation, Footer, Integrations |
 
 ### Don't edit — pull upstream cleanly
 
@@ -363,6 +363,7 @@ wagtail-wtr/
 │   ├── models.py           # BasePage, HeroMixin, HomePage, ContentPage, IndexPage, FormField, FormPage
 │   ├── views.py            # search() view
 │   ├── site_settings.py
+│   ├── theme.py            # Brand-color helpers for Settings > Brand colors
 │   ├── images.py           # CustomImage
 │   ├── templatetags/
 │   └── wagtail_hooks.py
@@ -408,6 +409,21 @@ changing the `@theme {}` values immediately re-themes the entire site. Rebuild a
 ```bash
 make build-prod
 ```
+
+### Brand colors from the admin
+
+The five core colors can also be changed per site, with no rebuild or deploy,
+under **Settings > Brand colors**: Primary CTA (350 Blue), Secondary CTA (350
+Navy), Urgent CTA (Red), Default dark background (Dark grey) and Default light
+background (Light grey). Each field takes a hex color; leave it blank to keep
+the value in `theme.css`. The primary and navy fields also regenerate their
+lighter and darker shades (hover states, tints).
+
+Each site (including each Divio mirror, which has its own database) keeps its
+own row. Saving purges the CDN like any other setting. The form refuses a
+color that would leave white or dark text unreadable on it, because templates
+choose text color from the fill's name, not its value. The dark color is also
+the site's body text color.
 
 `theme.css` also ships named theme presets (`[data-theme="grassroots"]`, etc.) as
 CSS overrides — no rebuild needed when switching between presets at runtime. Client

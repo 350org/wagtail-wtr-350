@@ -17,7 +17,23 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.utils.translation import gettext_lazy as _
 
+from .theme import normalize_hex
+
 _validate_http_url = URLValidator(schemes=["http", "https"])
+
+
+def validate_hex_color(value):
+    """
+    Accept a hex colour: ``#rgb`` or ``#rrggbb``, with or without the ``#``,
+    in either case. ``ThemeSettings.clean()`` stores it as lowercase
+    ``#rrggbb``.
+    """
+    try:
+        normalize_hex(value)
+    except ValueError:
+        raise ValidationError(
+            _("Enter a hex color such as \"#0f81e8\"."), code="invalid_hex_color"
+        ) from None
 
 
 def validate_url_or_query_string(value):
