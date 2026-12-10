@@ -11,17 +11,31 @@ Tests for Settings > Brand colors (ThemeSettings, wtrx/theme.py).
   but a validated #rrggbb ever reaches the rendered CSS.
 - TestBrandColorsRender: the <style> override on a real page and in a block
   picker preview, and its absence when every field is blank.
+- TestPickerOptions: every background and button-style choice has its
+  label/hide fields, and at least one option per dropdown must stay.
+- TestPaletteSelect: the dropdowns render editor labels and hide options,
+  without dropping a hidden option an existing block still uses.
+- TestAlternateLight: the "alt-light" fill is a light one (dark text).
 """
 
 from django.contrib.auth.models import User
+from django.test import RequestFactory
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.test import Client, SimpleTestCase, TestCase
 from wagtail.models import Page, Site
 
-from wtrx.blocks import BodyStreamBlock
+from wtrx.blocks import (
+    BACKGROUND_COLOR_CHOICES,
+    BUTTON_STYLE_CHOICES,
+    LIGHT_BACKGROUND_COLORS,
+    BodyStreamBlock,
+    SectionBlock,
+    SignupActionKitBlock,
+)
+from wtrx.request_context import _current_request
 from wtrx.models import HomePage
-from wtrx.site_settings import ThemeSettings
+from wtrx.site_settings import PICKER_OPTIONS, ThemeSettings
 from wtrx.theme import (
     DEFAULT_PRIMARY,
     contrast_ratio,
@@ -115,6 +129,7 @@ class TestThemeSettingsClean(TestCase):
             urgent_color="#ed4b0c",
             dark_color="#17292e",
             light_color="#f5f5f5",
+            alt_light_color="#f5f5f5",
         )
 
     def test_invalid_hex_is_rejected(self):
@@ -138,9 +153,11 @@ class TestThemeSettingsClean(TestCase):
         self.assertIn("dark_color", ctx.exception.message_dict)
 
     def test_dark_light_color_is_rejected(self):
-        with self.assertRaises(ValidationError) as ctx:
-            self._clean(light_color="#333333")
-        self.assertIn("light_color", ctx.exception.message_dict)
+        for field in ["light_color", "alt_light_color"]:
+            with self.subTest(field=field):
+                with self.assertRaises(ValidationError) as ctx:
+                    self._clean(**{field: "#333333"})
+                self.assertIn(field, ctx.exception.message_dict)
 
     def test_light_color_is_measured_against_the_configured_dark(self):
         # #b0b0b0 is fine under the default near-black, not under a lighter
@@ -159,7 +176,9 @@ class TestThemeDeclarations(SimpleTestCase):
     def test_each_setting_drives_its_tokens(self):
         props = dict(theme_declarations(
             primary="#123456", navy="#0a1b2c", red="#c00000", dark="#111111", light_grey="#eeeeee",
+            alt_light="#fff4e0",
         ))
+        self.assertEqual(props["--color-alt-light"], "#fff4e0")
         self.assertEqual(props["--color-primary"], "#123456")
         self.assertEqual(props["--color-primary-600"], "#123456")
         self.assertIn("--color-primary-50", props)
@@ -238,3 +257,100 @@ class TestBrandColorsRender(TestCase):
         response = admin.get("/admin/block-preview/", {"id": block.definition_prefix})
         self.assertEqual(response.status_code, 200)
         self.assertIn("--color-callout-red:#c00000;", response.content.decode())
+
+
+class TestPickerOptions(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.site = Site.objects.get(is_default_site=True)
+
+    def test_every_choice_has_label_and_hide_fields(self):
+        for palette, choices in (("background", BACKGROUND_COLOR_CHOICES), ("button", BUTTON_STYLE_CHOICES)):
+            with self.subTest(palette=palette):
+                options = PICKER_OPTIONS[palette]
+                self.assertEqual([key for key, *_rest in options], [key for key, _label in choices])
+                for _key, prefix, _default, _color in options:
+                    ThemeSettings._meta.get_field(f"{prefix}_label")
+                    ThemeSettings._meta.get_field(f"{prefix}_hidden")
+
+    def test_picker_overrides(self):
+        settings = ThemeSettings(site=self.site, bg_navy_label="Brand teal", bg_red_hidden=True)
+        overrides = settings.picker_overrides("background")
+        self.assertEqual(overrides["navy"], ("Brand teal", False))
+        self.assertEqual(overrides["red"], ("", True))
+        self.assertEqual(overrides["white"], ("", False))
+
+    def test_cannot_hide_every_option_in_a_dropdown(self):
+        hide_all_buttons = {f"{prefix}_hidden": True for _k, prefix, _l, _c in PICKER_OPTIONS["button"]}
+        with self.assertRaises(ValidationError) as ctx:
+            ThemeSettings(site=self.site, **hide_all_buttons).full_clean()
+        self.assertEqual(list(ctx.exception.message_dict), ["button_primary_hidden"])
+
+    def test_hiding_some_options_is_fine(self):
+        ThemeSettings(site=self.site, bg_red_hidden=True, button_urgent_hidden=True).full_clean()
+
+
+class TestPaletteSelect(TestCase):
+    """The block and page-field dropdowns, rendered as the editor gets them."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.site = Site.objects.get(is_default_site=True)
+        ThemeSettings.objects.update_or_create(
+            site=cls.site,
+            defaults={"bg_navy_label": "Brand teal", "bg_red_hidden": True, "button_urgent_label": "Donate red"},
+        )
+
+    def setUp(self):
+        token = _current_request.set(RequestFactory().get("/admin/"))
+        self.addCleanup(_current_request.reset, token)
+
+    def _render(self, block, value):
+        return block.child_blocks["background"].field.widget.render("bg", value)
+
+    def test_labels_are_replaced(self):
+        html = self._render(SectionBlock(), "white")
+        self.assertIn(">Brand teal</option>", html)
+        self.assertNotIn(">Navy</option>", html)
+        self.assertIn(">Light grey</option>", html)
+
+    def test_hidden_option_stays_in_the_list_but_hidden(self):
+        html = self._render(SectionBlock(), "white")
+        self.assertIn('<option value="red" hidden>Red</option>', html)
+
+    def test_a_hidden_option_already_in_use_stays_selectable(self):
+        html = self._render(SectionBlock(), "red")
+        self.assertIn('<option value="red" selected>Red</option>', html)
+
+    def test_hidden_option_still_validates(self):
+        # An existing block using a hidden colour must save unchanged.
+        self.assertEqual(SectionBlock().child_blocks["background"].clean("red"), "red")
+
+    def test_button_style_labels(self):
+        from wtrx.blocks import ButtonBlock
+
+        html = ButtonBlock().child_blocks["style"].field.widget.render("style", "primary")
+        self.assertIn(">Donate red</option>", html)
+
+    def test_page_banner_colour_field_uses_it(self):
+        from wtrx.models import ContentPage
+
+        form_class = ContentPage.get_edit_handler().get_form_class()
+        html = str(form_class()["hero_banner_color"])
+        self.assertIn(">Brand teal</option>", html)
+        self.assertIn('value="red" hidden', html)
+
+    def test_no_request_means_default_labels(self):
+        _current_request.set(None)
+        html = self._render(SectionBlock(), "white")
+        self.assertIn(">Navy</option>", html)
+
+
+class TestAlternateLight(SimpleTestCase):
+    def test_is_a_light_fill(self):
+        self.assertIn("alt-light", LIGHT_BACKGROUND_COLORS)
+        self.assertIn("alt-light", dict(BACKGROUND_COLOR_CHOICES))
+
+    def test_actionkit_panel_treats_it_like_light_grey(self):
+        tones = SignupActionKitBlock.PANEL_TONES
+        self.assertEqual(tones["alt-light"], tones["light-grey"])

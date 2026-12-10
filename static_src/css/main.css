@@ -2147,6 +2147,9 @@ h3.victories-header {
  *                 fill — light-grey is meant to be a subtly darker page
  *                 background, not the same value as what outlines the
  *                 cards on it.
+ *   alt-light     --color-alt-light, a second light fill. Same grey as
+ *                 light-grey by default, so a site that re-colours
+ *                 light-grey in Settings > Brand colors keeps a grey.
  *   dark-grey     --color-dark exactly — this *is* 350's dark colour, also
  *                 offered as a fill rather than given a second token.
  *   navy          --color-callout-navy, an alias of the --color-navy brand
@@ -2163,7 +2166,7 @@ h3.victories-header {
  *                 keeps its name because it is already the stored value in
  *                 existing StreamField content.
  *
- * white and light-grey are the two fills light enough to need dark text; a
+ * white, light-grey and alt-light are the fills light enough to need dark text; a
  * template asks `background_is_light` rather than testing keys here — see
  * LIGHT_BACKGROUND_COLORS. That is decided by the key, not the value, so
  * Settings > Brand colors (ThemeSettings.clean()) refuses a value that would
@@ -2175,6 +2178,10 @@ h3.victories-header {
 
 .wtr-bg-light-grey {
     background-color: var(--color-light-grey);
+}
+
+.wtr-bg-alt-light {
+    background-color: var(--color-alt-light);
 }
 
 .wtr-bg-dark-grey {
@@ -2204,6 +2211,10 @@ h3.victories-header {
 
 .wtr-bg-fade-light-grey {
     background: linear-gradient(to right, var(--color-light-grey), transparent);
+}
+
+.wtr-bg-fade-alt-light {
+    background: linear-gradient(to right, var(--color-alt-light), transparent);
 }
 
 .wtr-bg-fade-dark-grey {

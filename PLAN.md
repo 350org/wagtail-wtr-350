@@ -508,15 +508,24 @@ is rendered. Helpers in `wtrx/theme.py`.
 
 | Field | Default | Drives |
 |---|---|---|
-| primary_color — Primary CTA (350 Blue) | `#0f81e8` | `--color-primary` + derived `--color-primary-50`…`950` |
-| secondary_color — Secondary CTA / dark accent (350 Navy) | `#024582` | `--color-navy` (aliased by `secondary-600`, `callout-navy`) + derived `--color-secondary-*` |
-| urgent_color — Urgent CTA / highlight accent (Red) | `#ed4b0c` | `--color-callout-red` |
-| dark_color — Default dark background (Dark grey) | `#17292e` | `--color-dark` (also the dark *text* color) |
-| light_color — Default light background (Light grey) | `#f5f5f5` | `--color-light-grey` (new alias of `--color-neutral-100`) |
+| primary_color — Primary CTA | `#0f81e8` | `--color-primary` + derived `--color-primary-50`…`950` |
+| secondary_color — Secondary CTA / Dark accent colour | `#024582` | `--color-navy` (aliased by `secondary-600`, `callout-navy`) + derived `--color-secondary-*` |
+| urgent_color — Urgent CTA / Highlight accent colour | `#ed4b0c` | `--color-callout-red` |
+| dark_color — Default dark background | `#17292e` | `--color-dark` (also the dark *text* color) |
+| light_color — Default light background | `#f5f5f5` | `--color-light-grey` (new alias of `--color-neutral-100`) |
+| alt_light_color — Alternate light background | `#f5f5f5` | `--color-alt-light` (also aliases `--color-neutral-100`), the `alt-light` fill |
 
 `clean()` normalizes to `#rrggbb` and refuses a color that would cross the
 light/dark line the templates assume (≥3:1 against white for the three CTA
-colors, ≥4.5:1 for dark against white and for light grey against dark).
+colors, ≥4.5:1 for dark against white and for both light fills against dark).
+
+The **Background options** and **Button styles** tabs give every option of
+`BACKGROUND_COLOR_CHOICES`/`BUTTON_STYLE_CHOICES` an optional editor-facing
+label and a "Hide from editors" checkbox (`bg_<key>_label`/`_hidden`,
+`button_<key>_label`/`_hidden`). `PaletteSelect` (`wtrx/widgets.py`) applies
+them when the dropdown renders; hidden options stay in the list with the
+`hidden` attribute so blocks already using them keep their value. At least
+one option per dropdown must stay visible.
 
 ### Settings > Navigation (`NavigationSettings`)
 
@@ -1648,3 +1657,9 @@ root URL and its own per-Site settings rows.)
 - [x] Cache purge on save comes free from `connect_signals()`' discovery of
   every `BaseSiteSetting`.
 - [x] `wtrx/tests/test_theme.py`; `AGENTS.md` pitfall #101.
+- [x] "Alternate light" background (`alt-light`, `--color-alt-light`), a
+  second light fill with dark text, configurable alongside the others.
+- [x] Per-site dropdown labels and hiding for background colours and button
+  styles (`PaletteSelect`), migration `0106`.
+- [x] Settings fields renamed to role names (Primary CTA, Secondary CTA /
+  Dark accent colour, ...) with no brand colour names.

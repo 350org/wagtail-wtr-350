@@ -156,6 +156,7 @@ _SAMPLE_TABLE = {
 _BACKGROUND_KEYS = [
     "white",
     "light-grey",
+    "alt-light",
     "dark-grey",
     "navy",
     "red",

@@ -19,6 +19,7 @@ Secondary CTA          ``--color-navy`` (``--color-secondary-600`` and
 Urgent CTA             ``--color-callout-red`` (no ramp; hover is opacity)
 Dark background        ``--color-dark`` -- also the site's dark *text* colour
 Light background       ``--color-light-grey``
+Alternate light        ``--color-alt-light``
 =====================  ==========================================================
 
 Everything that reads those tokens follows, including the ``.wtr-bg-*`` fills
@@ -37,6 +38,7 @@ DEFAULT_NAVY = "#024582"
 DEFAULT_RED = "#ed4b0c"
 DEFAULT_DARK = "#17292e"
 DEFAULT_LIGHT_GREY = "#f5f5f5"
+DEFAULT_ALT_LIGHT = "#f5f5f5"
 
 # --color-light. Not configurable: it is the text colour on every dark fill.
 WHITE = "#ffffff"
@@ -125,6 +127,7 @@ def theme_declarations(
     red: str = "",
     dark: str = "",
     light_grey: str = "",
+    alt_light: str = "",
 ) -> list[tuple[str, str]]:
     """
     The ``(property, value)`` pairs to override, for the colours that are set.
@@ -137,8 +140,8 @@ def theme_declarations(
     def valid(value: str) -> str:
         return value if value and HEX_COLOR_RE.match(value) else ""
 
-    primary, navy, red, dark, light_grey = (
-        valid(v) for v in (primary, navy, red, dark, light_grey)
+    primary, navy, red, dark, light_grey, alt_light = (
+        valid(v) for v in (primary, navy, red, dark, light_grey, alt_light)
     )
     declarations = []
     if primary:
@@ -156,6 +159,8 @@ def theme_declarations(
         declarations.append(("--color-dark", dark))
     if light_grey:
         declarations.append(("--color-light-grey", light_grey))
+    if alt_light:
+        declarations.append(("--color-alt-light", alt_light))
     return declarations
 
 

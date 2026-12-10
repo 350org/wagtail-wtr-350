@@ -5,6 +5,8 @@ These are importable from any app without pulling in the full blocks module,
 which avoids circular import issues and keeps the dependency graph clean.
 """
 
+from django.utils.translation import gettext_lazy as _
+
 # ---------------------------------------------------------------------------
 # Field length constants
 # ---------------------------------------------------------------------------
@@ -76,3 +78,26 @@ RICHTEXT_FEATURES_HEADINGS_H2_H3 = ["h2", "h3", "bold", "italic", "link", "ol", 
 # block whose heading rendered as an H3, not an H2 (CardBlock,
 # ImageCardListItemBlock).
 RICHTEXT_FEATURES_HEADING_H3 = ["h3", "bold", "italic", "link", "ai"]
+
+
+# Colour pickers. Defined here rather than in wtrx/blocks/__init__.py (which
+# re-exports both, and documents the palette) so that Settings > Brand colors
+# in site_settings.py can name their options: blocks/__init__.py imports
+# site_settings.py, so the reverse import would be circular. Option labels
+# can be renamed per site there; these are the defaults.
+BACKGROUND_COLOR_CHOICES = [
+    ("white", _("White")),
+    ("light-grey", _("Light grey")),
+    ("alt-light", _("Alternate light")),
+    ("dark-grey", _("Dark grey")),
+    ("navy", _("Navy")),
+    ("red", _("Red")),
+    ("blue-gradient", _("350 Blue")),
+]
+
+BUTTON_STYLE_CHOICES = [
+    ("primary", _("Primary")),
+    ("secondary", _("Secondary")),
+    ("outline", _("Outline")),
+    ("urgent", _("Urgent")),
+]

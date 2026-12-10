@@ -5,7 +5,7 @@ from django.db import models
 from django.utils.safestring import mark_safe
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
-from wagtail.admin.panels import FieldPanel, MultiFieldPanel, ObjectList, TabbedInterface
+from wagtail.admin.panels import FieldPanel, FieldRowPanel, MultiFieldPanel, ObjectList, TabbedInterface
 from wagtail.blocks import (
     BooleanBlock,
     CharBlock,
@@ -20,6 +20,7 @@ from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from wagtail.fields import StreamField
 from wagtail_ai.panels import AIDescriptionFieldPanel, AIFieldPanel
 
+from .constants import BACKGROUND_COLOR_CHOICES, BUTTON_STYLE_CHOICES
 from .images import CustomImage
 from .integrations.actblue import (
     ActBlueConfigBlock,
@@ -33,6 +34,7 @@ from .integrations.registry import all_integrations, get_integration
 from .integrations.usercentrics import UsercentricsConfigBlock
 from .integrations.wagtail_forms import WagtailFormsConfigBlock
 from .theme import (
+    DEFAULT_ALT_LIGHT,
     DEFAULT_DARK,
     DEFAULT_LIGHT_GREY,
     DEFAULT_NAVY,
@@ -637,6 +639,9 @@ class BrandingSEOSettings(BaseSiteSetting):
 # "#rrggbb" is 7 characters; "#rgb" and a bare "rrggbb" are shorter.
 HEX_COLOR_MAX_LENGTH = 7
 
+# An editor's own name for a colour picker option, e.g. "Brand teal".
+PICKER_LABEL_MAX_LENGTH = 40
+
 
 def _hex_color_field(verbose_name, default, help_text):
     return models.CharField(
@@ -652,110 +657,262 @@ def _hex_color_panel(field_name, default):
     return FieldPanel(field_name, widget=forms.TextInput(attrs={"placeholder": default}))
 
 
+def _picker_label_field(default_label):
+    return models.CharField(
+        max_length=PICKER_LABEL_MAX_LENGTH,
+        blank=True,
+        verbose_name=_("label"),
+        help_text=format_lazy(_("Leave blank to show \"{label}\"."), label=default_label),
+    )
+
+
+def _picker_hidden_field():
+    return models.BooleanField(
+        default=False,
+        verbose_name=_("hide from editors"),
+        help_text=_(
+            "Removes it from the dropdown. Anything already using it keeps "
+            "it and still renders."
+        ),
+    )
+
+
+# The options each picker offers, in dropdown order: (option key, field name
+# prefix, default label, the Colours field that fills it or None). Default
+# labels are the choice lists' own, so the two can't drift apart.
+_BACKGROUND_LABELS = dict(BACKGROUND_COLOR_CHOICES)
+_BUTTON_LABELS = dict(BUTTON_STYLE_CHOICES)
+BACKGROUND_PICKER_OPTIONS = [
+    (key, prefix, _BACKGROUND_LABELS[key], color_field)
+    for key, prefix, color_field in [
+        ("white", "bg_white", None),
+        ("light-grey", "bg_light_grey", "light_color"),
+        ("alt-light", "bg_alt_light", "alt_light_color"),
+        ("dark-grey", "bg_dark_grey", "dark_color"),
+        ("navy", "bg_navy", "secondary_color"),
+        ("red", "bg_red", "urgent_color"),
+        ("blue-gradient", "bg_blue", "primary_color"),
+    ]
+]
+BUTTON_PICKER_OPTIONS = [
+    (key, prefix, _BUTTON_LABELS[key], color_field)
+    for key, prefix, color_field in [
+        ("primary", "button_primary", "primary_color"),
+        ("secondary", "button_secondary", "secondary_color"),
+        ("outline", "button_outline", "dark_color"),
+        ("urgent", "button_urgent", "urgent_color"),
+    ]
+]
+PICKER_OPTIONS = {"background": BACKGROUND_PICKER_OPTIONS, "button": BUTTON_PICKER_OPTIONS}
+
+
+def _picker_panels(options, color_labels):
+    panels = []
+    for _key, prefix, default_label, color_field in options:
+        heading = default_label
+        if color_field:
+            heading = format_lazy("{label} ({color})", label=default_label, color=color_labels[color_field])
+        panels.append(
+            MultiFieldPanel(
+                [
+                    FieldRowPanel(
+                        [
+                            FieldPanel(
+                                f"{prefix}_label",
+                                widget=forms.TextInput(attrs={"placeholder": default_label}),
+                            ),
+                            FieldPanel(f"{prefix}_hidden"),
+                        ]
+                    )
+                ],
+                heading=heading,
+            )
+        )
+    return panels
+
+
+# The Brand colors field labels, also used to name each picker option's
+# source colour on the other two tabs.
+COLOR_FIELD_LABELS = {
+    "primary_color": _("Primary CTA"),
+    "secondary_color": _("Secondary CTA / Dark accent colour"),
+    "urgent_color": _("Urgent CTA / Highlight accent colour"),
+    "dark_color": _("Default dark background"),
+    "light_color": _("Default light background"),
+    "alt_light_color": _("Alternate light background"),
+}
+
+
 @register_setting(icon="sliders", order=15)
 class ThemeSettings(BaseSiteSetting):
     """
-    Settings > Brand colors — the site's five core colors, so a site can be
-    re-colored without a code change or deploy.
+    Settings > Brand colors — the site's core colours, and what editors see
+    in the colour dropdowns, so a site can be re-coloured without a code
+    change or deploy.
 
-    Every field is optional: blank keeps the color theme.css ships with, and
-    with all five blank the site renders exactly as it would without this
-    model. ``css_overrides`` renders whatever is set as a ``:root`` rule in
-    ``<head>`` (wtrx/base.html and the block-preview template), overriding
-    the ``@theme`` tokens listed in wtrx/theme.py's docstring.
+    Colours tab: six optional hex colours. Blank keeps the colour theme.css
+    ships with, and with all of them blank the site renders exactly as it
+    would without this model. ``css_overrides`` renders whatever is set as a
+    ``:root`` rule in ``<head>`` (wtrx/base.html and the block-preview
+    template), overriding the ``@theme`` tokens listed in wtrx/theme.py's
+    docstring.
 
-    ``clean()`` rejects a color that would break the light/dark text pairing
-    the templates assume (see ``CONTRAST_RULES``) — templates pick text color
-    from the fill's *name* (``LIGHT_BACKGROUND_COLORS``), never from its value,
-    so a light "dark" color would otherwise put white text on a light panel.
+    Background options / Button styles tabs: a label and a "hide" checkbox
+    for each option of the shared background palette
+    (BACKGROUND_COLOR_CHOICES) and of the button styles
+    (BUTTON_STYLE_CHOICES). ``PaletteSelect`` (wtrx/widgets.py) applies them
+    when the dropdown renders; stored values and templates never see them.
+
+    ``clean()`` rejects a colour that would break the light/dark text pairing
+    the templates assume (see ``contrast_rules()``) — templates pick text
+    colour from the fill's *key* (``LIGHT_BACKGROUND_COLORS``), never from its
+    value, so a light "dark" colour would otherwise put white text on a light
+    panel.
     """
 
     primary_color = _hex_color_field(
-        _("primary CTA (350 Blue)"),
+        COLOR_FIELD_LABELS["primary_color"],
         DEFAULT_PRIMARY,
         _(
             "Primary buttons, links on hover, the active nav underline and "
-            "the \"350 Blue\" background. Lighter and darker shades (hover "
-            "states, tints) are worked out from it. Leave blank for the "
-            "default, {default}."
+            "a background option. Lighter and darker shades (hover states, "
+            "tints) are worked out from it. Leave blank for the default, "
+            "{default}."
         ),
     )
     secondary_color = _hex_color_field(
-        _("secondary CTA / dark accent (350 Navy)"),
+        COLOR_FIELD_LABELS["secondary_color"],
         DEFAULT_NAVY,
         _(
-            "Secondary buttons, nav hover and the \"Navy\" background. Leave "
+            "Secondary buttons, nav hover and a background option. Leave "
             "blank for the default, {default}."
         ),
     )
     urgent_color = _hex_color_field(
-        _("urgent CTA / highlight accent (Red)"),
+        COLOR_FIELD_LABELS["urgent_color"],
         DEFAULT_RED,
         _(
-            "The header's donate button, urgent buttons and the \"Red\" "
-            "background. Leave blank for the default, {default}."
+            "The header's donate button, urgent buttons and a background "
+            "option. Leave blank for the default, {default}."
         ),
     )
     dark_color = _hex_color_field(
-        _("default dark background (Dark grey)"),
+        COLOR_FIELD_LABELS["dark_color"],
         DEFAULT_DARK,
         _(
-            "The \"Dark grey\" background, the footer and other dark panels. "
-            "This is also the site's dark text color, so it must stay dark. "
-            "Leave blank for the default, {default}."
+            "A background option, the footer and other dark panels. This is "
+            "also the site's dark text colour, so it must stay dark. Leave "
+            "blank for the default, {default}."
         ),
     )
     light_color = _hex_color_field(
-        _("default light background (Light grey)"),
+        COLOR_FIELD_LABELS["light_color"],
         DEFAULT_LIGHT_GREY,
         _(
-            "The \"Light grey\" background. Leave blank for the default, "
-            "{default}."
+            "A light background option, with dark text. Leave blank for the "
+            "default, {default}."
+        ),
+    )
+    alt_light_color = _hex_color_field(
+        COLOR_FIELD_LABELS["alt_light_color"],
+        DEFAULT_ALT_LIGHT,
+        _(
+            "A second light background option, with dark text, for when the "
+            "default light background is changed but a grey is still wanted. "
+            "Leave blank for the default, {default}."
         ),
     )
 
-    panels = [
-        MultiFieldPanel(
-            [
-                _hex_color_panel("primary_color", DEFAULT_PRIMARY),
-                _hex_color_panel("secondary_color", DEFAULT_NAVY),
-                _hex_color_panel("urgent_color", DEFAULT_RED),
-            ],
-            heading=_("Buttons and accents"),
-        ),
-        MultiFieldPanel(
-            [
-                _hex_color_panel("dark_color", DEFAULT_DARK),
-                _hex_color_panel("light_color", DEFAULT_LIGHT_GREY),
-            ],
-            heading=_("Backgrounds"),
-        ),
-    ]
+    bg_white_label = _picker_label_field(_BACKGROUND_LABELS["white"])
+    bg_white_hidden = _picker_hidden_field()
+    bg_light_grey_label = _picker_label_field(_BACKGROUND_LABELS["light-grey"])
+    bg_light_grey_hidden = _picker_hidden_field()
+    bg_alt_light_label = _picker_label_field(_BACKGROUND_LABELS["alt-light"])
+    bg_alt_light_hidden = _picker_hidden_field()
+    bg_dark_grey_label = _picker_label_field(_BACKGROUND_LABELS["dark-grey"])
+    bg_dark_grey_hidden = _picker_hidden_field()
+    bg_navy_label = _picker_label_field(_BACKGROUND_LABELS["navy"])
+    bg_navy_hidden = _picker_hidden_field()
+    bg_red_label = _picker_label_field(_BACKGROUND_LABELS["red"])
+    bg_red_hidden = _picker_hidden_field()
+    bg_blue_label = _picker_label_field(_BACKGROUND_LABELS["blue-gradient"])
+    bg_blue_hidden = _picker_hidden_field()
 
-    COLOR_FIELDS = ("primary_color", "secondary_color", "urgent_color", "dark_color", "light_color")
+    button_primary_label = _picker_label_field(_BUTTON_LABELS["primary"])
+    button_primary_hidden = _picker_hidden_field()
+    button_secondary_label = _picker_label_field(_BUTTON_LABELS["secondary"])
+    button_secondary_hidden = _picker_hidden_field()
+    button_outline_label = _picker_label_field(_BUTTON_LABELS["outline"])
+    button_outline_hidden = _picker_hidden_field()
+    button_urgent_label = _picker_label_field(_BUTTON_LABELS["urgent"])
+    button_urgent_hidden = _picker_hidden_field()
+
+    edit_handler = TabbedInterface(
+        [
+            ObjectList(
+                [
+                    MultiFieldPanel(
+                        [
+                            _hex_color_panel("primary_color", DEFAULT_PRIMARY),
+                            _hex_color_panel("secondary_color", DEFAULT_NAVY),
+                            _hex_color_panel("urgent_color", DEFAULT_RED),
+                        ],
+                        heading=_("Buttons and accents"),
+                    ),
+                    MultiFieldPanel(
+                        [
+                            _hex_color_panel("dark_color", DEFAULT_DARK),
+                            _hex_color_panel("light_color", DEFAULT_LIGHT_GREY),
+                            _hex_color_panel("alt_light_color", DEFAULT_ALT_LIGHT),
+                        ],
+                        heading=_("Backgrounds"),
+                    ),
+                ],
+                heading=_("Colours"),
+            ),
+            ObjectList(
+                _picker_panels(BACKGROUND_PICKER_OPTIONS, COLOR_FIELD_LABELS),
+                heading=_("Background options"),
+            ),
+            ObjectList(
+                _picker_panels(BUTTON_PICKER_OPTIONS, COLOR_FIELD_LABELS),
+                heading=_("Button styles"),
+            ),
+        ]
+    )
+
+    COLOR_FIELDS = tuple(COLOR_FIELD_LABELS)
 
     class Meta:
         verbose_name = _("Brand colors")
 
     def effective(self, field_name, default):
-        """The color this field will render as: its own value, or ``default``."""
+        """The colour this field will render as: its own value, or ``default``."""
         return getattr(self, field_name) or default
 
     def contrast_rules(self):
         """
-        ``(field, default, text color it carries, minimum ratio)`` per field.
+        ``(field, text colour it carries, minimum ratio)`` per field.
 
-        White is the text on every fill except white and light grey
-        (``LIGHT_BACKGROUND_COLORS``), which carry the dark color.
+        White is the text on every fill except the light ones
+        (``LIGHT_BACKGROUND_COLORS``), which carry the dark colour.
         """
         dark = self.effective("dark_color", DEFAULT_DARK)
         return [
-            ("primary_color", DEFAULT_PRIMARY, WHITE, MIN_CONTRAST_UI),
-            ("secondary_color", DEFAULT_NAVY, WHITE, MIN_CONTRAST_UI),
-            ("urgent_color", DEFAULT_RED, WHITE, MIN_CONTRAST_UI),
-            ("dark_color", DEFAULT_DARK, WHITE, MIN_CONTRAST_TEXT),
-            ("light_color", DEFAULT_LIGHT_GREY, dark, MIN_CONTRAST_TEXT),
+            ("primary_color", WHITE, MIN_CONTRAST_UI),
+            ("secondary_color", WHITE, MIN_CONTRAST_UI),
+            ("urgent_color", WHITE, MIN_CONTRAST_UI),
+            ("dark_color", WHITE, MIN_CONTRAST_TEXT),
+            ("light_color", dark, MIN_CONTRAST_TEXT),
+            ("alt_light_color", dark, MIN_CONTRAST_TEXT),
         ]
+
+    def picker_overrides(self, palette):
+        """``{option key: (label or "", hidden)}`` for one picker's options."""
+        return {
+            key: (getattr(self, f"{prefix}_label"), getattr(self, f"{prefix}_hidden"))
+            for key, prefix, _label, _color in PICKER_OPTIONS[palette]
+        }
 
     def clean(self):
         super().clean()
@@ -770,7 +927,7 @@ class ThemeSettings(BaseSiteSetting):
                     pass  # already reported by validate_hex_color
 
         errors = {}
-        for name, default, text_color, minimum in self.contrast_rules():
+        for name, text_color, minimum in self.contrast_rules():
             value = getattr(self, name)
             if not value or not value.startswith("#") or len(value) != 7:
                 continue
@@ -789,13 +946,22 @@ class ThemeSettings(BaseSiteSetting):
                         "minimum": f"{minimum:g}",
                     },
                 )
+
+        # A dropdown with every option hidden would still have to show one,
+        # so at least one has to stay.
+        for options in PICKER_OPTIONS.values():
+            hidden_fields = [f"{prefix}_hidden" for _key, prefix, _label, _color in options]
+            if all(getattr(self, field) for field in hidden_fields):
+                errors[hidden_fields[0]] = ValidationError(
+                    _("Leave at least one option in this dropdown."), code="all_hidden"
+                )
         if errors:
             raise ValidationError(errors)
 
     @property
     def css_overrides(self):
         """
-        A ``:root{...}`` rule for the colors that are set, or ``""``.
+        A ``:root{...}`` rule for the colours that are set, or ``""``.
 
         Safe to render unescaped: property names are fixed, and
         ``theme_declarations()`` drops any value that isn't exactly
@@ -807,6 +973,7 @@ class ThemeSettings(BaseSiteSetting):
             red=self.urgent_color,
             dark=self.dark_color,
             light_grey=self.light_color,
+            alt_light=self.alt_light_color,
         )))
 
 

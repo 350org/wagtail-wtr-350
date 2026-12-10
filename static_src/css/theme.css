@@ -8,7 +8,7 @@
  * Five colors can also be overridden per site, with no rebuild, from
  * Settings > Brand colors (ThemeSettings, wtrx/theme.py): --color-primary
  * and its ramp, --color-navy and the secondary ramp, --color-callout-red,
- * --color-dark and --color-light-grey. Those render as a :root rule after
+ * --color-dark, --color-light-grey and --color-alt-light. Those render as a :root rule after
  * this stylesheet, so a value set there wins over the one below; a blank
  * setting leaves the value below in force.
  * Upstream (wagtail-wtr) rarely changes this file, so pulling
@@ -143,6 +143,12 @@
    * can re-color the fill without moving the neutral ramp that borders,
    * disabled states and card fills are drawn from. */
   --color-light-grey: var(--color-neutral-100);
+
+  /* The "Alternate light" background fill (.wtr-bg-alt-light): a second
+   * light fill with dark text. It defaults to the same grey, so a site that
+   * re-colours the default light background in Settings > Brand colors
+   * still has a grey to offer; it can be re-coloured there too. */
+  --color-alt-light: var(--color-neutral-100);
 
   /* Primary brand color — 350.org redesign blue (Figma: #0F81E8) */
   --color-primary:     #0f81e8;  /* Alias for wtr-btn and single-token re-theming */

@@ -2025,9 +2025,12 @@ gate.
     derived `--color-primary-50`…`950` ramp; navy → `--color-navy` plus the
     `--color-secondary-*` ramp (600 stays theme.css's `var(--color-navy)`
     alias, as does `--color-callout-navy`); red → `--color-callout-red`;
-    dark → `--color-dark`; light grey → `--color-light-grey`, a token added
-    for this that aliases `--color-neutral-100`, so the neutral ramp
-    (borders, disabled states) doesn't move with it. The `.wtr-bg-*` fills
+    dark → `--color-dark`; light grey → `--color-light-grey` and alternate
+    light → `--color-alt-light`, two tokens added for this that both alias
+    `--color-neutral-100`, so the neutral ramp (borders, disabled states)
+    doesn't move with them. `alt-light` ("Alternate light") is a seventh
+    palette key, a light fill with dark text, so a site that re-colours its
+    default light background still has a grey to offer. The `.wtr-bg-*` fills
     and `.wtr-bg-fade-*` gradients follow because they read these tokens, so
     **any new use of a brand color must go through its token**. A literal
     hex in a template or in main.css won't follow the setting.
@@ -2042,11 +2045,30 @@ gate.
       anything under 3:1 against white for the three CTA colors (the shipped
       350 Blue is 3.9:1 and red 3.7:1, so 4.5:1 would reject the brand),
       under 4.5:1 against white for dark, and under 4.5:1 against the
-      effective dark for light grey.
+      effective dark for both light fills.
     - **Never interpolate editor input into that `<style>`.** Values are
       normalized to `#rrggbb` on save, and `theme_declarations()` re-checks
       each against `^#[0-9a-f]{6}$` at render time and drops any that fail,
       because a row can be written without going through the form.
+    - **Editors' dropdown labels and visibility come from the same model**
+      (Background options and Button styles tabs). Every background and
+      button-style `ChoiceBlock`, and the `hero_banner_color` page field,
+      passes `widget=PaletteSelect(...)` (`wtrx/widgets.py`), which renames
+      and hides options **when the select renders**, via the request
+      ContextVar. Two rules: a hidden option gets the `hidden` attribute
+      and is **never removed**, because the block editor renders one select
+      per block type and then sets each block's value on it, so a missing
+      option would silently turn an existing block into the first colour on
+      the next save. And labels never reach storage or templates: the
+      stored key is unchanged. Wagtail leaves `widget` out of a block's
+      migration state, so the widget costs no migration. A new colour picker
+      must use the widget too, and a new palette key needs its
+      `bg_<key>_label`/`_hidden` fields (`test_theme.py` checks every choice
+      has them). `BACKGROUND_COLOR_CHOICES` and `BUTTON_STYLE_CHOICES` now
+      live in `wtrx/constants.py` (re-exported by `wtrx.blocks`) so
+      `site_settings.py` can read their default labels without a circular
+      import. Labels follow the admin request's site, not the edited page's,
+      which only matters when one database holds several sites.
     - The derived ramps mix the base with white/black in sRGB at fixed
       percentages calibrated to the hand-tuned 350 Blue ramp, so they are
       only an approximation for other hues. The navy ramp's pale steps
