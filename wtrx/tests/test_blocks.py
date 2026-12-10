@@ -689,10 +689,11 @@ class TestSignupActionKitBlockPanelFields(SimpleTestCase):
         reads against them. The rest each collide with one piece of it —
         see SignupActionKitBlock.PANEL_TONES.
 
-        The two light fills take *separate* tones despite sharing the text
-        inversion, because the field boxes have to move opposite ways: on
-        light grey they lift to white to stay a distinct surface, and on
-        white that same lift would dissolve them into the panel.
+        White and the tinted light fills take *separate* tones despite
+        sharing the text inversion, because the field boxes have to move
+        opposite ways: on light grey (and the alternate light fill) they lift
+        to white to stay a distinct surface, and on white that same lift
+        would dissolve them into the panel.
         """
         self.assertEqual(
             SignupActionKitBlock.PANEL_TONES,
@@ -700,6 +701,7 @@ class TestSignupActionKitBlockPanelFields(SimpleTestCase):
                 "dark-grey": "on-dark",
                 "blue-gradient": "on-primary",
                 "light-grey": "on-light",
+                "alt-light": "on-light",
                 "white": "on-white",
             },
         )

@@ -66,6 +66,8 @@ from wagtail_ai.blocks import ai_image_block
 from wagtailmedia.blocks import VideoChooserBlock
 
 from wtrx.constants import (
+    BACKGROUND_COLOR_CHOICES,
+    BUTTON_STYLE_CHOICES,
     RICHTEXT_FEATURES_FULL,
     RICHTEXT_FEATURES_HEADING_H2,
     RICHTEXT_FEATURES_HEADING_H3,
@@ -77,6 +79,7 @@ from wtrx.constants import (
 from wtrx.integrations import actionkit
 from wtrx.site_settings import IntegrationSettings
 from wtrx.validators import html_is_balanced
+from wtrx.widgets import PaletteSelect
 
 # ---------------------------------------------------------------------------
 # Choice constants
@@ -87,12 +90,8 @@ from wtrx.validators import html_is_balanced
 # editor who opened an existing block rather than coming via the picker.
 RAW_HTML_SECURITY_NOTICE = _("Please talk to Tech & Security before using.")
 
-BUTTON_STYLE_CHOICES = [
-    ("primary", _("Primary")),
-    ("secondary", _("Secondary")),
-    ("outline", _("Outline")),
-    ("urgent", _("Urgent")),
-]
+# BUTTON_STYLE_CHOICES lives in wtrx/constants.py, for the same reason as
+# BACKGROUND_COLOR_CHOICES below.
 
 # Only two tiers exist: "large" is the handful of hardcoded, non-editor-
 # configurable CTAs in specific templates (hero, post_page back-link,
@@ -146,14 +145,9 @@ IMAGE_TEXT_SIZE_CHOICES = [
 # Section list called "light" and which a section sitting on the page
 # background still needs. See main.css's .wtr-bg-{color} classes for the
 # token behind each key.
-BACKGROUND_COLOR_CHOICES = [
-    ("white", _("White")),
-    ("light-grey", _("Light grey")),
-    ("dark-grey", _("Dark grey")),
-    ("navy", _("Navy")),
-    ("red", _("Red")),
-    ("blue-gradient", _("350 Blue")),
-]
+# BACKGROUND_COLOR_CHOICES itself lives in wtrx/constants.py, so Settings >
+# Brand colors (site_settings.py, which this module imports) can name its
+# options without a circular import.
 
 BACKGROUND_COLOR_KEYS = {value for value, _label in BACKGROUND_COLOR_CHOICES}
 
@@ -163,7 +157,7 @@ BACKGROUND_COLOR_KEYS = {value for value, _label in BACKGROUND_COLOR_CHOICES}
 # `background_is_light` filter instead of testing color keys inline, so
 # adding a light color to the palette never means hunting down a scattered
 # `== 'light-grey'` check in five templates.
-LIGHT_BACKGROUND_COLORS = {"white", "light-grey"}
+LIGHT_BACKGROUND_COLORS = {"white", "light-grey", "alt-light"}
 
 # Keys that predate the shared palette and may still be sitting in
 # StreamField content. A data migration rewrites the ones it can reach, but a
@@ -1068,6 +1062,7 @@ class ButtonBlock(StructBlock):
     )
     style = ChoiceBlock(
         choices=BUTTON_STYLE_CHOICES,
+        widget=PaletteSelect("button"),
         default="primary",
         label=_("Style"),
     )
@@ -2139,6 +2134,7 @@ class ImageTextBlock(ContentPreviewMixin, StructBlock):
     )
     link_style = ChoiceBlock(
         choices=BUTTON_STYLE_CHOICES,
+        widget=PaletteSelect("button"),
         default="primary",
         label=_("Link style"),
         help_text=_("Button style for the CTA above."),
@@ -2217,11 +2213,12 @@ class FeaturePanelBlock(ContentPreviewMixin, StructBlock):
     )
     background = ChoiceBlock(
         choices=BACKGROUND_COLOR_CHOICES,
+        widget=PaletteSelect("background"),
         default="white",
         label=_("Background"),
         help_text=_(
             "Panel fill. The dark colors invert the text, pill and button "
-            "colors; White and Light grey keep them dark."
+            "colors; the light ones keep them dark."
         ),
     )
     link_text = CharBlock(
@@ -2618,6 +2615,7 @@ class CalloutBlock(ContentPreviewMixin, StructBlock):
     )
     color = ChoiceBlock(
         choices=BACKGROUND_COLOR_CHOICES,
+        widget=PaletteSelect("background"),
         default="navy",
         label=_("Color"),
     )
@@ -3323,6 +3321,7 @@ class SignupActionKitFormMixin:
         "dark-grey": "on-dark",
         "blue-gradient": "on-primary",
         "light-grey": "on-light",
+        "alt-light": "on-light",
         "white": "on-white",
     }
 
@@ -3466,6 +3465,7 @@ class SignupActionKitBlock(SignupActionKitFormMixin, ContentPreviewMixin, Struct
     )
     background = ChoiceBlock(
         choices=BACKGROUND_COLOR_CHOICES,
+        widget=PaletteSelect("background"),
         default="dark-grey",
         label=_("Background"),
         help_text=_(
@@ -3557,6 +3557,7 @@ class HeroSignupActionKitBlock(SignupActionKitFormMixin, ContentPreviewMixin, St
     )
     background = ChoiceBlock(
         choices=BACKGROUND_COLOR_CHOICES,
+        widget=PaletteSelect("background"),
         default="dark-grey",
         label=_("Background"),
         help_text=_(
@@ -3654,6 +3655,7 @@ class HeroDonateFundraiseUpBlock(StructBlock):
     )
     background = ChoiceBlock(
         choices=BACKGROUND_COLOR_CHOICES,
+        widget=PaletteSelect("background"),
         default="red",
         label=_("Background"),
         help_text=_("Fill behind the banner's copy and form."),
@@ -4038,6 +4040,7 @@ class SectionBlock(ContentPreviewMixin, StructBlock):
     content = SectionContentBlock()
     background = ChoiceBlock(
         choices=BACKGROUND_COLOR_CHOICES,
+        widget=PaletteSelect("background"),
         default="white",
         label=_("Background"),
         help_text=_(

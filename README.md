@@ -413,11 +413,19 @@ make build-prod
 ### Brand colors from the admin
 
 The five core colors can also be changed per site, with no rebuild or deploy,
-under **Settings > Brand colors**: Primary CTA (350 Blue), Secondary CTA (350
-Navy), Urgent CTA (Red), Default dark background (Dark grey) and Default light
-background (Light grey). Each field takes a hex color; leave it blank to keep
-the value in `theme.css`. The primary and navy fields also regenerate their
-lighter and darker shades (hover states, tints).
+under **Settings > Brand colors**: Primary CTA, Secondary CTA / Dark accent
+colour, Urgent CTA / Highlight accent colour, Default dark background, Default
+light background and Alternate light background. Each field takes a hex color;
+leave it blank to keep the value in `theme.css`. The primary and secondary
+fields also regenerate their lighter and darker shades (hover states, tints).
+The Alternate light background is a second light section fill with dark
+text; it defaults to the same light grey, so a site that changes its default
+light background can still offer grey.
+
+The same screen's **Background options** and **Button styles** tabs set what
+editors see in the block colour dropdowns: rename any option (e.g. "350 Blue"
+to "Brand blue") or hide one the site doesn't use. Blocks already using a
+hidden colour keep it.
 
 Each site (including each Divio mirror, which has its own database) keeps its
 own row. Saving purges the CDN like any other setting. The form refuses a
