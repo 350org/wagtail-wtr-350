@@ -329,8 +329,14 @@ ES modules, 4-space indent, semicolons required.
      `AgentSettings.content_feedback_prompt` non-empty — Anthropic's API
      rejects an empty `messages` list, and this is the only prompt field
      with no default.
+   - The model is set once, in `WTRX_AI_MODEL` (`settings/base.py`), and
+     both blocks use it. `BACKENDS` only accepts a model the pinned
+     `llm-anthropic` release knows by name, so a newer model may need a
+     newer pin: otherwise the Draftail toolbar fails with
+     `UnknownModelError` on click. `TestConfiguredModel` catches that; it is
+     also why the model is not an env var.
    - `llm-anthropic` must stay pinned compatible with the installed
-     `anthropic` SDK major (`llm-anthropic>=0.27,<0.28` for `anthropic` 1.x)
+     `anthropic` SDK major (`llm-anthropic>=0.31,<0.32` for `anthropic` 1.x)
      — a signature-drift mismatch surfaces as `TypeError: unexpected
      keyword argument 'temperature'` from the Draftail AI toolbar actions.
 

@@ -388,12 +388,20 @@ OTP_TOTP_ISSUER = "350 Wagtail CMS"
 #   here, wagtail-ai falls back to a deprecated legacy path that hardcodes
 #   the "openai" provider regardless of BACKENDS' MODEL_ID, raising
 #   MissingApiKeyError since OPENAI_API_KEY isn't (and shouldn't be) set.
+#
+# Both use WTRX_AI_MODEL, so changing the model is one edit. It is deliberately
+# not an env var: BACKENDS only accepts a model the pinned llm-anthropic
+# release knows by name, and otherwise fails when an editor clicks an AI
+# button, not at startup. Newer models may need a newer llm-anthropic in
+# pyproject.toml (TestConfiguredModel in wtrx/tests/test_ai.py checks this).
+WTRX_AI_MODEL = "claude-sonnet-5-5"
+
 WAGTAIL_AI = {
     "BACKENDS": {
         "default": {
             "CLASS": "wagtail_ai.ai.llm.LLMBackend",
             "CONFIG": {
-                "MODEL_ID": "anthropic/claude-sonnet-5-5",
+                "MODEL_ID": f"anthropic/{WTRX_AI_MODEL}",
                 "TOKEN_LIMIT": 100000,
             },
         },
@@ -401,7 +409,7 @@ WAGTAIL_AI = {
     "PROVIDERS": {
         "default": {
             "provider": "anthropic",
-            "model": "claude-sonnet-4-5",
+            "model": WTRX_AI_MODEL,
         },
     },
 }
