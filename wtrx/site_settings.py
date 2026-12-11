@@ -662,7 +662,7 @@ def _picker_label_field(default_label):
         max_length=PICKER_LABEL_MAX_LENGTH,
         blank=True,
         verbose_name=_("label"),
-        help_text=format_lazy(_("Leave blank to show \"{label}\"."), label=default_label),
+        help_text=format_lazy(_("Leave blank to show the global default, \"{label}\"."), label=default_label),
     )
 
 
@@ -706,11 +706,17 @@ BUTTON_PICKER_OPTIONS = [
 PICKER_OPTIONS = {"background": BACKGROUND_PICKER_OPTIONS, "button": BUTTON_PICKER_OPTIONS}
 
 
-def _picker_panels(options, color_labels):
+def _picker_panels(options, color_labels, *, name_by_color=False):
+    # Background options are headed by the Colours field that fills them
+    # ("Default dark background"), not their default label ("Dark grey"),
+    # because that colour can be changed and the old name would mislead.
+    # Button styles keep their style name, with the colour alongside.
     panels = []
     for _key, prefix, default_label, color_field in options:
         heading = default_label
-        if color_field:
+        if color_field and name_by_color:
+            heading = color_labels[color_field]
+        elif color_field:
             heading = format_lazy("{label} ({color})", label=default_label, color=color_labels[color_field])
         panels.append(
             MultiFieldPanel(
@@ -871,7 +877,7 @@ class ThemeSettings(BaseSiteSetting):
                 heading=_("Colours"),
             ),
             ObjectList(
-                _picker_panels(BACKGROUND_PICKER_OPTIONS, COLOR_FIELD_LABELS),
+                _picker_panels(BACKGROUND_PICKER_OPTIONS, COLOR_FIELD_LABELS, name_by_color=True),
                 heading=_("Background options"),
             ),
             ObjectList(
