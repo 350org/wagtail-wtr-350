@@ -22,7 +22,7 @@ dependencies = [
     "requests",
     "beautifulsoup4",
     "wagtail-ai>=3.1,<4.0",
-    "llm-anthropic>=0.27,<0.28",
+    "llm-anthropic>=0.31,<0.32",
     "wagtail-2fa>=1.8,<2.0",
     # wagtail-2fa's TokenForm (the login form behind /admin/2fa/auth) has no
     # otp_device field and relies on django_otp automatically trying every

@@ -1,5 +1,5 @@
 """
-Tests for wtrx/ai.py -- the fix for AgentSettings.content_feedback_prompt
+Tests for the configured AI model, and for wtrx/ai.py -- the fix for AgentSettings.content_feedback_prompt
 shipping with no default (see AGENTS.md rule #11's "Get content feedback"
 bullet, and wtrx/ai.py's module docstring).
 
@@ -11,12 +11,32 @@ one message is required" since Anthropic extracts every system-role entry
 out of `messages` and requires at least one non-system message left over.
 """
 
-from django.test import TestCase
+from django.conf import settings
+from django.test import SimpleTestCase, TestCase
 
+from wagtail_ai.agents.base import get_provider
 from wagtail_ai.agents.content_feedback import ContentFeedbackAgent
+from wagtail_ai.ai import get_ai_backend
 from wagtail_ai.models import AgentSettings
 
 from wtrx.ai import DEFAULT_CONTENT_FEEDBACK_PROMPT
+
+
+class TestConfiguredModel(SimpleTestCase):
+    def test_pinned_llm_anthropic_knows_the_model(self):
+        """An unknown model only fails when an editor uses an AI toolbar
+        action, so look it up here. If this raises UnknownModelError, the
+        llm-anthropic pin is too old for WTRX_AI_MODEL."""
+        model = get_ai_backend("default").get_llm_model()
+        self.assertEqual(model.model_id, f"anthropic/{settings.WTRX_AI_MODEL}")
+
+    def test_panel_actions_use_the_same_model(self):
+        """The title, description and alt text buttons read PROVIDERS, not
+        BACKENDS -- the two must not drift apart."""
+        self.assertEqual(
+            get_provider("default"),
+            {"provider": "anthropic", "model": settings.WTRX_AI_MODEL},
+        )
 
 
 class TestAgentSettingsContentFeedbackPromptDefault(TestCase):
