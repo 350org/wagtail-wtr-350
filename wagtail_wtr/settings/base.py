@@ -393,7 +393,7 @@ WAGTAIL_AI = {
         "default": {
             "CLASS": "wagtail_ai.ai.llm.LLMBackend",
             "CONFIG": {
-                "MODEL_ID": "anthropic/claude-sonnet-4-5",
+                "MODEL_ID": "anthropic/claude-sonnet-5-5",
                 "TOKEN_LIMIT": 100000,
             },
         },
