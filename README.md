@@ -953,6 +953,14 @@ lists every live public page in every language tree. It is the same on every
 environment, so keep a staging site out of search results some other way
 (Cloudflare Access, or basic auth).
 
+### RSS feeds
+
+Every media index page serves an RSS 2.0 feed of its newest 20 posts at
+`feed/` beneath its own URL, e.g. `/blog/feed/`, `/press-releases/feed/` or
+`/brasil/blog/feed/`. The index page and each of its posts link to it in
+`<head>` so feed readers find it automatically. There is nothing to configure:
+a new media index gets a feed as soon as it is published.
+
 ### Cloudflare page caching (optional)
 
 Cloudflare caches no HTML on its own. The app marks every anonymous page view

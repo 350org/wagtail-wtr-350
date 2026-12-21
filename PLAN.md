@@ -1663,3 +1663,14 @@ root URL and its own per-Site settings rows.)
   styles (`PaletteSelect`), migration `0106`.
 - [x] Settings fields renamed to role names (Primary CTA, Secondary CTA /
   Dark accent colour, ...) with no brand colour names.
+
+### Phase 20: RSS feeds — ✅ COMPLETE
+
+- [x] `Blogs` (media index) gains `RoutablePageMixin` and a `feed/` route;
+  `wtrx/feeds.py`'s `BlogsFeed` lists `get_listing_queryset()`'s newest 20
+  posts. `wagtail.contrib.routable_page` added to `INSTALLED_APPS`; no
+  migration.
+- [x] RSS autodiscovery `<link>` in `base.html` on media index pages and posts.
+- [x] Publishing a post purges its index listing and feed
+  (`purge_page_with_related()`, `Blogs.get_cached_paths()`).
+- [x] `wtrx/tests/test_feeds.py`; `AGENTS.md` pitfall #102.

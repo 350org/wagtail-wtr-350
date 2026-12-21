@@ -24,6 +24,10 @@
     Emits nothing in preview or when the page has no eligible export.
     {% endcomment %}
     {% agent_markdown_link %}
+    {% comment %}RSS autodiscovery: set by Blogs and Post get_context() (wtrx/feeds.py).{% endcomment %}
+    {% if rss_feed_url %}
+        <link rel="alternate" type="application/rss+xml" title="{{ rss_feed_title }}" href="{{ rss_feed_url }}" />
+    {% endif %}
     {% comment %}Open Graph / Twitter Card — only rendered when a page object is in context.{% endcomment %}
     {% if page %}
     {% with meta_img=page.meta_image|default:settings.wtrx.BrandingSEOSettings.default_meta_image og_title=page.seo_title|default:page.title og_desc=page.search_description|default:settings.wtrx.BrandingSEOSettings.site_description %}

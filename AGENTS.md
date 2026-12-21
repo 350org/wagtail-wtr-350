@@ -2085,3 +2085,22 @@ gate.
       Donate button stays 350 Blue) is styled in Fundraise Up's dashboard
       (pitfall #95), so this setting can't reach it. The dormant
       `[data-theme]` presets in theme.css are unrelated and untouched.
+
+102. **Each media index serves its own RSS feed at `feed/`** (`Blogs.feed()`,
+    a `RoutablePageMixin` route; `wtrx/feeds.py`). Because the feed hangs off
+    the page, a country site's index gets one at its own prefix
+    (`/brasil/blog/feed/`) with no URL configuration, sidestepping pitfall
+    #77. Items are `get_listing_queryset()`'s, so the feed and the listing
+    never disagree (hidden-from-blogroll posts are left out of both). The
+    item description is the post's `search_description`, so a post without
+    one appears with a title and no summary. The channel's `<language>` is
+    Django's default `get_language()`, which the URL prefix sets; don't add
+    a `language()` method to `BlogsFeed`, since `Feed.language` is a plain
+    attribute and a method would be written out as its repr. `base.html`
+    emits the autodiscovery `<link>` from `rss_feed_url`/`rss_feed_title`,
+    which `Blogs.get_context()` and `Post.get_context()` set. Caching: the
+    feed is an anonymous GET, so it is edge-cached like any page (pitfall
+    #90). `Blogs.get_cached_paths()` returns `["/", "/feed/"]`, so Wagtail's
+    own frontend-cache handler purges both when the index is published, and
+    `purge_page_with_related()` purges a post's parent `Blogs` at both paths
+    when the post is published, unpublished or renamed.

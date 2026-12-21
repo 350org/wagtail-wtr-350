@@ -21,6 +21,7 @@ from wagtail.admin.panels import (
 )
 from wagtail.blocks import StreamValue, StructValue
 from wagtail.blocks.list_block import ListValue
+from wagtail.contrib.routable_page.models import RoutablePageMixin, path
 from wagtail.contrib.forms.models import AbstractEmailForm, AbstractFormField
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Locale, Orderable, Page
@@ -1248,6 +1249,9 @@ class Post(BasePage, PublishedDateMixin, BannerHeroMixin):
             related_posts.append(card)
         ctx["related_posts"] = related_posts
         ctx["parent_page"] = parent
+        if isinstance(parent, Blogs):
+            ctx["rss_feed_url"] = parent.get_feed_url()
+            ctx["rss_feed_title"] = parent.seo_title or parent.title
         #
         # The two automated strings only read correctly in English (the noun
         # is a lowercased title with a naive "s", and can't agree in gender or
@@ -1267,7 +1271,7 @@ class Post(BasePage, PublishedDateMixin, BannerHeroMixin):
         return ctx
 
 
-class Blogs(BasePage, HeroMixin):
+class Blogs(RoutablePageMixin, BasePage, HeroMixin):
     """
     Post listing page — covers both blog posts and press releases, since
     Post itself covers both (see PLAN.md).
@@ -1288,6 +1292,10 @@ class Blogs(BasePage, HeroMixin):
     of each of its child posts (see Post.get_context()), so that section
     adapts to the index page a post lives under instead of always saying
     "blogs".
+
+    Serves an RSS feed of its posts at `feed/` beneath its own URL (see
+    feed() and wtrx/feeds.py), so each media index in each language tree
+    has its own feed.
     """
 
     template = "wtrx/pages/blogs_page.html"
@@ -1469,9 +1477,33 @@ class Blogs(BasePage, HeroMixin):
             qs = qs.filter(categories=category)
         return qs
 
+    @path("feed/", name="feed")
+    def feed(self, request):
+        """This page's RSS feed (wtrx/feeds.py)."""
+        from wtrx.feeds import BlogsFeed
+
+        return BlogsFeed()(request, blogs=self)
+
+    def get_feed_url(self):
+        """Absolute URL of this page's RSS feed, or None if the page has no URL."""
+        full_url = self.full_url
+        if not full_url:
+            return None
+        return full_url + self.reverse_subpage("feed")
+
+    def get_cached_paths(self):
+        """
+        Let Wagtail's frontend cache purge the feed along with the listing
+        when this page is published. A post's publish purges both through
+        wtrx/cache.py's purge_page_with_related().
+        """
+        return ["/", "/" + self.reverse_subpage("feed")]
+
     def get_context(self, request, *args, **kwargs):
         ctx = super().get_context(request, *args, **kwargs)
         ctx["hero"] = self.get_hero_context()
+        ctx["rss_feed_url"] = self.get_feed_url()
+        ctx["rss_feed_title"] = self.seo_title or self.title
 
         posts_qs = self.get_listing_queryset()
 

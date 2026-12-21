@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "wagtail_storages",
     "wagtail.contrib.forms",
     "wagtail.contrib.redirects",
+    "wagtail.contrib.routable_page",
     "wagtail.contrib.settings",
     "wagtail.contrib.frontend_cache",
     "wagtail.contrib.table_block",
