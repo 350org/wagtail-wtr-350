@@ -5,6 +5,7 @@ Requires Python 3.13+, Django 5.2 LTS, Wagtail 7.1+ (moved off the 7.0 LTS
 line to satisfy wagtail-ai's Wagtail>=7.1 requirement).
 """
 
+import datetime
 import os
 
 from django.utils.translation import gettext_lazy as _
@@ -230,6 +231,31 @@ WTRX_LANGUAGE_URL_PREFIXES = {
     "en-br": "brasil/en",
     "es-fr": "france/es",
 }
+
+# RSS feed titles (wtrx/feeds.py), one per language tree: every media index in
+# a tree shares its title. A language with no entry gets the site name, plus
+# its label above unless it is the default language.
+WTRX_FEED_TITLES = {
+    "en": "350.org",
+    "pt-br": "350.org Brasil",
+    "en-br": "350.org Brasil (English)",
+    "fr-fr": "350.org France",
+    "es-fr": "350.org France (Español)",
+    "en-ca": "350.org Canada",
+    "fr-ca": "350.org Canada (Français)",
+    "de": "350.org Deutschland",
+    "id": "350.org Indonesia",
+    "ja": "350.org Japan",
+    "tr": "350.org Türkiye",
+    "nl": "350.org Nederland",
+    "fil": "350.org Pilipinas",
+}
+
+# RSS feeds list only posts published after this date (wtrx/feeds.py). Posts
+# imported from WordPress keep their original dates and were already in the
+# old site's feeds, so listing them again would show readers such as Feedly
+# duplicates. None lifts the limit.
+WTRX_FEED_PUBLISHED_AFTER = datetime.date(2026, 10, 6)
 
 # Per-language DATE_FORMAT overrides (post dates); see wtrx/formats/.
 FORMAT_MODULE_PATH = ["wtrx.formats"]

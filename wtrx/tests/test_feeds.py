@@ -2,6 +2,7 @@
 Tests for the per-media-index RSS feed (wtrx/feeds.py, Blogs.feed()).
 """
 
+import datetime
 import xml.etree.ElementTree as ET
 from datetime import timedelta
 from unittest.mock import patch
@@ -9,10 +10,16 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
+from wagtail.images.tests.utils import get_test_image_file
 from wagtail.models import Locale, Page, Site
 
 from wtrx.cache import purge_page_with_related
+from wtrx.feeds import FEED_IMAGE_SPEC, MEDIA_RSS_NAMESPACE, feed_title_for
+from wtrx.images import CustomImage
 from wtrx.models import BlogCategory, BlogCategoryLabel, Blogs, HomePage, Post
+from wtrx.site_settings import BrandingSEOSettings
+
+MEDIA_CONTENT = f"{{{MEDIA_RSS_NAMESPACE}}}content"
 
 
 def _items(response):
@@ -26,6 +33,7 @@ def _items(response):
             "description": item.findtext("description"),
             "author": item.findtext("{http://purl.org/dc/elements/1.1/}creator"),
             "categories": [c.text for c in item.findall("category")],
+            "media": item.find(MEDIA_CONTENT),
         }
         for item in channel.findall("item")
     ]
@@ -120,7 +128,7 @@ class TestBlogsFeed(FeedTestCase):
 
     def test_channel_fields(self):
         channel = ET.fromstring(Client().get("/blog/feed/").content).find("channel")
-        self.assertEqual(channel.findtext("title"), "Blog")
+        self.assertEqual(channel.findtext("title"), "350.org")
         self.assertEqual(channel.findtext("link"), self.blogs.full_url)
         self.assertEqual(channel.findtext("description"), "News from the movement.")
         self.assertEqual(channel.findtext("language"), "en")
@@ -139,15 +147,99 @@ class TestBlogsFeed(FeedTestCase):
         self.assertEqual(response.status_code, 200)
         channel = ET.fromstring(response.content).find("channel")
         self.assertEqual(channel.findtext("language"), "pt-br")
+        self.assertEqual(channel.findtext("title"), "350.org Brasil")
         items = _items(response)
         self.assertEqual([item["title"] for item in items], ["Um post"])
         self.assertEqual(items[0]["categories"], ["Clima"])
 
 
+def _image(title):
+    return CustomImage.objects.create(title=title, description=title, file=get_test_image_file(size=(1600, 1000)))
+
+
+def _feed_image_url(image):
+    return "http://testserver" + image.get_rendition(FEED_IMAGE_SPEC).url
+
+
+class TestFeedImages(FeedTestCase):
+    """Each item's <media:content>: share image, else card image, else the site default."""
+
+    def _media(self, slug):
+        items = {item["link"]: item for item in _items(Client().get("/blog/feed/"))}
+        post = Post.objects.get(slug=slug, locale=self.en)
+        return items[post.full_url]["media"]
+
+    def test_no_image_anywhere_means_no_media_content(self):
+        self.assertIsNone(self._media("older-post"))
+
+    def test_card_image_is_used_when_no_share_image_is_set(self):
+        hero = _image("hero")
+        Post.objects.filter(pk=self.older.pk).update(hero_image=hero)
+        media = self._media("older-post")
+        self.assertEqual(media.get("url"), _feed_image_url(hero))
+        self.assertEqual(media.get("medium"), "image")
+        self.assertEqual(media.get("type"), "image/jpeg")
+        self.assertEqual((media.get("width"), media.get("height")), ("1200", "630"))
+
+    def test_share_image_wins_over_card_image(self):
+        share = _image("share")
+        Post.objects.filter(pk=self.older.pk).update(hero_image=_image("hero"), meta_image=share)
+        self.assertEqual(self._media("older-post").get("url"), _feed_image_url(share))
+
+    def test_site_default_share_image_is_the_last_resort(self):
+        branding = BrandingSEOSettings.for_site(Site.objects.get(is_default_site=True))
+        branding.default_meta_image = _image("sitedefault")
+        branding.save()
+        self.assertEqual(self._media("older-post").get("url"), _feed_image_url(branding.default_meta_image))
+
+    def test_rss_declares_the_media_namespace(self):
+        self.assertIn(f'xmlns:media="{MEDIA_RSS_NAMESPACE}"', Client().get("/blog/feed/").content.decode())
+
+
+class TestFeedTitles(FeedTestCase):
+    def test_titles_come_from_the_language(self):
+        self.assertEqual(feed_title_for(self.blogs), "350.org")
+        self.assertEqual(feed_title_for(self.press), "350.org")
+        self.assertEqual(feed_title_for(self.blogs_pt), "350.org Brasil")
+
+    @override_settings(WTRX_FEED_TITLES={})
+    def test_fallback_is_the_site_name_and_language_label(self):
+        Site.objects.filter(is_default_site=True).update(site_name="Example")
+        self.assertEqual(feed_title_for(Blogs.objects.get(pk=self.blogs.pk)), "Example")
+        self.assertEqual(feed_title_for(Blogs.objects.get(pk=self.blogs_pt.pk)), "Example Portuguese - Brazil")
+
+
+class TestFeedStartDate(FeedTestCase):
+    def _titles(self):
+        return [item["title"] for item in _items(Client().get("/blog/feed/"))]
+
+    def _dated(self, slug, day):
+        post = Post(
+            title=slug,
+            slug=slug,
+            published_at=timezone.make_aware(datetime.datetime(2026, 10, day, 12)),
+            locale=self.en,
+        )
+        self.blogs.add_child(instance=post)
+
+    @override_settings(WTRX_FEED_PUBLISHED_AFTER=datetime.date(2026, 10, 6))
+    def test_only_posts_published_after_the_date(self):
+        self._dated("on-the-day", 6)
+        self._dated("day-after", 7)
+        titles = self._titles()
+        self.assertIn("day-after", titles)
+        self.assertNotIn("on-the-day", titles)
+
+    @override_settings(WTRX_FEED_PUBLISHED_AFTER=None)
+    def test_none_lifts_the_limit(self):
+        self._dated("on-the-day", 6)
+        self.assertIn("on-the-day", self._titles())
+
+
 class TestFeedDiscovery(FeedTestCase):
     def _alternate_link(self):
         return (
-            f'<link rel="alternate" type="application/rss+xml" title="Blog" href="{self.blogs.get_feed_url()}" />'
+            f'<link rel="alternate" type="application/rss+xml" title="350.org" href="{self.blogs.get_feed_url()}" />'
         )
 
     def test_feed_url(self):

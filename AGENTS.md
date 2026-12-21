@@ -2093,7 +2093,18 @@ gate.
     #77. Items are `get_listing_queryset()`'s, so the feed and the listing
     never disagree (hidden-from-blogroll posts are left out of both). The
     item description is the post's `search_description`, so a post without
-    one appears with a title and no summary. The channel's `<language>` is
+    one appears with a title and no summary. Only posts published after
+    `WTRX_FEED_PUBLISHED_AFTER` are listed: imported WordPress posts keep
+    their original `published_at` and were already in the old feeds, so they
+    would reappear as duplicates in readers. The title is per *language*
+    (`WTRX_FEED_TITLES`, `feed_title_for()`), so every media index in a
+    language tree shares it; the autodiscovery `<link>` uses the same helper.
+    Each item's `<media:content>` (`MediaRssFeed`, a feed generator subclass)
+    is the post's `meta_image`, else `get_card_image()`, else the site's
+    `default_meta_image`, at og:image's own rendition spec
+    (`FEED_IMAGE_SPEC`) so the two share one rendition. This is deliberately
+    not the og:image chain, which skips the card image: posts almost never
+    set `meta_image`, so every item would show the same site default. The channel's `<language>` is
     Django's default `get_language()`, which the URL prefix sets; don't add
     a `language()` method to `BlogsFeed`, since `Feed.language` is a plain
     attribute and a method would be written out as its repr. `base.html`
