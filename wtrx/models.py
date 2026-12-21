@@ -39,6 +39,7 @@ from .blocks import (
 )
 from .constants import RICHTEXT_FEATURES_HEADLINE, RICHTEXT_FEATURES_HERO, RICHTEXT_FEATURES_INLINE
 from .images import CustomImage, CustomRendition  # noqa: F401 — register with Django ORM
+from .feeds import feed_title_for
 from .integrations import actionkit
 from .widgets import HeadlineRichTextArea, PaletteSelect
 from .site_settings import (  # noqa: F401 — register with Django ORM
@@ -1251,7 +1252,7 @@ class Post(BasePage, PublishedDateMixin, BannerHeroMixin):
         ctx["parent_page"] = parent
         if isinstance(parent, Blogs):
             ctx["rss_feed_url"] = parent.get_feed_url()
-            ctx["rss_feed_title"] = parent.seo_title or parent.title
+            ctx["rss_feed_title"] = feed_title_for(parent)
         #
         # The two automated strings only read correctly in English (the noun
         # is a lowercased title with a naive "s", and can't agree in gender or
@@ -1503,7 +1504,7 @@ class Blogs(RoutablePageMixin, BasePage, HeroMixin):
         ctx = super().get_context(request, *args, **kwargs)
         ctx["hero"] = self.get_hero_context()
         ctx["rss_feed_url"] = self.get_feed_url()
-        ctx["rss_feed_title"] = self.seo_title or self.title
+        ctx["rss_feed_title"] = feed_title_for(self)
 
         posts_qs = self.get_listing_queryset()
 

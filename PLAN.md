@@ -1673,4 +1673,9 @@ root URL and its own per-Site settings rows.)
 - [x] RSS autodiscovery `<link>` in `base.html` on media index pages and posts.
 - [x] Publishing a post purges its index listing and feed
   (`purge_page_with_related()`, `Blogs.get_cached_paths()`).
+- [x] `<media:content>` preview image per item (share image, else card image,
+  else the site default share image).
+- [x] Per-language feed titles (`WTRX_FEED_TITLES`) and a published-after cut-off
+  (`WTRX_FEED_PUBLISHED_AFTER`, 6 Oct 2026) so posts from the WordPress feeds
+  don't reappear as duplicates.
 - [x] `wtrx/tests/test_feeds.py`; `AGENTS.md` pitfall #102.
