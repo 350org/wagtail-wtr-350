@@ -6,8 +6,8 @@ Usage
 - ``purge_all()``  — purge the entire site cache. Called when any site settings
   model is saved (header/footer changes affect every page).
 - ``purge_page_with_related(page)`` — purge a single page and, if its parent is
-  an IndexPage, purge the parent listing too. Called on page publish, unpublish,
-  and slug change.
+  an IndexPage or a Blogs (media index) page, purge the parent listing too (and
+  a Blogs page's RSS feed). Called on page publish, unpublish, and slug change.
 
 Adding a new CDN provider
 --------------------------
@@ -185,7 +185,10 @@ def purge_all():
 
 
 def purge_page_with_related(page, extra_urls=None):
-    """Purge a page and, if its parent is an IndexPage, purge the parent too.
+    """Purge a page and, if its parent is an IndexPage or Blogs page, purge the parent too.
+
+    A Blogs parent is purged at every path in its ``get_cached_paths()``, which
+    includes its RSS feed.
 
     This keeps index/listing pages fresh whenever a child is published,
     unpublished, or has its slug changed.
@@ -199,7 +202,7 @@ def purge_page_with_related(page, extra_urls=None):
     if not cache_config:
         return
 
-    from wtrx.models import IndexPage  # local import to avoid circular deps
+    from wtrx.models import Blogs, IndexPage  # local import to avoid circular deps
 
     batch = PurgeBatch()
 
@@ -217,7 +220,11 @@ def purge_page_with_related(page, extra_urls=None):
 
     try:
         parent = page.get_parent().specific
-        if isinstance(parent, IndexPage):
+        if isinstance(parent, Blogs):
+            # Every cached path of a media index: its listing and its RSS feed
+            # (Blogs.get_cached_paths()).
+            batch.add_page(parent)
+        elif isinstance(parent, IndexPage):
             parent_url = parent.get_full_url()
             if parent_url:
                 batch.add_url(parent_url)
