@@ -959,11 +959,14 @@ Every media index page serves an RSS 2.0 feed of its newest 20 posts at
 `feed/` beneath its own URL, e.g. `/blog/feed/`, `/press-releases/feed/` or
 `/brasil/blog/feed/`. The index page and each of its posts link to it in
 `<head>` so feed readers find it automatically. A new media index gets a feed
-as soon as it is published. Two settings in `settings/base.py` shape them:
+as soon as it is published. Three settings in `settings/base.py` shape them:
 
 - `WTRX_FEED_TITLES` names each language's feeds ("350.org", "350.org
   France", ...). A language with no entry gets the site name plus its label.
-- `WTRX_FEED_PUBLISHED_AFTER` (6 Oct 2026) leaves out older posts, which were
+- `WTRX_FEED_TITLE_SUFFIXES` adds " - Press releases" to the feeds of media
+  indexes with the listed slugs (`press-release`, `imprensa`, `media`, ...).
+  Update it when a press releases section is added or its slug changes.
+- `WTRX_FEED_PUBLISHED_AFTER` (8 Oct 2026) leaves out older posts, which were
   already in the WordPress site's feeds. Set it to `None` to list every post.
 
 Each item carries a `<media:content>` preview image, which Feedly and similar

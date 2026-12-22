@@ -199,8 +199,19 @@ class TestFeedImages(FeedTestCase):
 class TestFeedTitles(FeedTestCase):
     def test_titles_come_from_the_language(self):
         self.assertEqual(feed_title_for(self.blogs), "350.org")
-        self.assertEqual(feed_title_for(self.press), "350.org")
         self.assertEqual(feed_title_for(self.blogs_pt), "350.org Brasil")
+
+    def test_press_release_indexes_are_named_as_such(self):
+        """Including in a country site, whose section has its own slug."""
+        self.assertEqual(feed_title_for(self.press), "350.org - Press releases")
+        press_pt = Blogs(title="Imprensa", slug="imprensa", locale=self.pt_br)
+        self.home_pt.add_child(instance=press_pt)
+        self.assertEqual(feed_title_for(press_pt), "350.org Brasil - Press releases")
+
+    def test_press_release_title_is_used_in_the_feed_and_its_link(self):
+        channel = ET.fromstring(Client().get("/press-releases/feed/").content).find("channel")
+        self.assertEqual(channel.findtext("title"), "350.org - Press releases")
+        self.assertContains(Client().get("/press-releases/"), 'title="350.org - Press releases"')
 
     @override_settings(WTRX_FEED_TITLES={})
     def test_fallback_is_the_site_name_and_language_label(self):
@@ -222,10 +233,9 @@ class TestFeedStartDate(FeedTestCase):
         )
         self.blogs.add_child(instance=post)
 
-    @override_settings(WTRX_FEED_PUBLISHED_AFTER=datetime.date(2026, 10, 6))
-    def test_only_posts_published_after_the_date(self):
-        self._dated("on-the-day", 6)
-        self._dated("day-after", 7)
+    def test_only_posts_published_after_the_configured_date(self):
+        self._dated("on-the-day", 8)
+        self._dated("day-after", 9)
         titles = self._titles()
         self.assertIn("day-after", titles)
         self.assertNotIn("on-the-day", titles)

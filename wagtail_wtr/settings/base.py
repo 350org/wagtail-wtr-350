@@ -232,9 +232,9 @@ WTRX_LANGUAGE_URL_PREFIXES = {
     "es-fr": "france/es",
 }
 
-# RSS feed titles (wtrx/feeds.py), one per language tree: every media index in
-# a tree shares its title. A language with no entry gets the site name, plus
-# its label above unless it is the default language.
+# RSS feed titles (wtrx/feeds.py), one per language tree. A language with no
+# entry gets the site name, plus its label above unless it is the default
+# language.
 WTRX_FEED_TITLES = {
     "en": "350.org",
     "pt-br": "350.org Brasil",
@@ -251,11 +251,23 @@ WTRX_FEED_TITLES = {
     "fil": "350.org Pilipinas",
 }
 
+# Added to that title for a media index with one of these slugs, so a site's
+# press releases feed ("350.org France - Press releases") is distinct from its
+# blog feed. Each country site has its own slug for the section; renaming one,
+# or adding a site with a new one, means updating this list.
+WTRX_FEED_TITLE_SUFFIXES = {
+    "press-release": "Press releases",
+    "press-releases": "Press releases",
+    "imprensa": "Press releases",  # /brasil/
+    "media": "Press releases",  # /france/
+    "siaran-pers": "Press releases",  # /indonesia/
+}
+
 # RSS feeds list only posts published after this date (wtrx/feeds.py). Posts
 # imported from WordPress keep their original dates and were already in the
 # old site's feeds, so listing them again would show readers such as Feedly
 # duplicates. None lifts the limit.
-WTRX_FEED_PUBLISHED_AFTER = datetime.date(2026, 10, 6)
+WTRX_FEED_PUBLISHED_AFTER = datetime.date(2026, 10, 8)
 
 # Per-language DATE_FORMAT overrides (post dates); see wtrx/formats/.
 FORMAT_MODULE_PATH = ["wtrx.formats"]
