@@ -30,12 +30,22 @@ MEDIA_RSS_NAMESPACE = "http://search.yahoo.com/mrss/"
 
 def feed_title_for(blogs):
     """
-    The feed title for a media index: `WTRX_FEED_TITLES[<language code>]`,
-    else the site name for the default language, else the site name plus the
-    language's label ("350.org Spanish").
+    The feed title for a media index: its site's title, plus " - <suffix>" if
+    `WTRX_FEED_TITLE_SUFFIXES` has one for the page's slug, which is what
+    tells a site's press releases ("350.org France - Press releases") from
+    its blog ("350.org France").
+    """
+    title = _site_feed_title(blogs)
+    suffix = getattr(settings, "WTRX_FEED_TITLE_SUFFIXES", {}).get(blogs.slug)
+    return f"{title} - {suffix}" if suffix else title
 
-    Keyed by language because each language tree is one country site
-    (pitfall #72), so every media index in that tree shares the title.
+
+def _site_feed_title(blogs):
+    """
+    `WTRX_FEED_TITLES[<language code>]`, else the site name for the default
+    language, else the site name plus the language's label ("350.org
+    Spanish"). Keyed by language because each language tree is one country
+    site (pitfall #72).
     """
     language_code = blogs.locale.language_code
     title = getattr(settings, "WTRX_FEED_TITLES", {}).get(language_code)

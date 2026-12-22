@@ -2097,8 +2097,12 @@ gate.
     `WTRX_FEED_PUBLISHED_AFTER` are listed: imported WordPress posts keep
     their original `published_at` and were already in the old feeds, so they
     would reappear as duplicates in readers. The title is per *language*
-    (`WTRX_FEED_TITLES`, `feed_title_for()`), so every media index in a
-    language tree shares it; the autodiscovery `<link>` uses the same helper.
+    (`WTRX_FEED_TITLES`, `feed_title_for()`), plus " - Press releases" when
+    the index's slug is in `WTRX_FEED_TITLE_SUFFIXES`. Nothing else marks an
+    index as press releases (pitfall #55) and each country site uses its own
+    slug (`imprensa`, `media`, `siaran-pers`), so a new or renamed section
+    must be added there or its feed is titled like the blog's. The
+    autodiscovery `<link>` uses the same helper.
     Each item's `<media:content>` (`MediaRssFeed`, a feed generator subclass)
     is the post's `meta_image`, else `get_card_image()`, else the site's
     `default_meta_image`, at og:image's own rendition spec
