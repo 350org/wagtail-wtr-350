@@ -2122,3 +2122,16 @@ gate.
     own frontend-cache handler purges both when the index is published, and
     `purge_page_with_related()` purges a post's parent `Blogs` at both paths
     when the post is published, unpublished or renamed.
+
+103. **A URL with capitals redirects to lowercase, but only once it has
+    404ed.** Page slugs, `WTRX_LANGUAGE_URL_PREFIXES` and stored redirects
+    all match case-sensitively, so `/Canada/`, `/Blog/` and `/About/` were
+    404s. `QueryPreservingRedirectMiddleware` (`wtrx/redirects.py`) now
+    retries a 404ed GET/HEAD in lowercase: a redirect stored for the
+    lowercase path is followed directly, anything else gets a 301 to the
+    lowercase URL. Working URLs never reach it, including pages whose slug
+    has capitals. Don't make the matching itself case-insensitive: each page
+    would answer at several URLs, splitting the edge cache (pitfall #90) and
+    search indexing. `CASE_SENSITIVE_PREFIXES` lists the paths where
+    capitals matter (documents, media, login tokens); add any new
+    non-page URL whose path carries a filename or token.
