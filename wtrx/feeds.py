@@ -59,6 +59,12 @@ def _site_feed_title(blogs):
     return f"{site_name} {label}"
 
 
+def feed_managing_editor(blogs):
+    """The feed's `<managingEditor>` from `WTRX_FEED_MANAGING_EDITORS`, or None."""
+    editors = getattr(settings, "WTRX_FEED_MANAGING_EDITORS", {})
+    return editors.get((blogs.locale.language_code, blogs.slug))
+
+
 def feed_start():
     """
     The earliest `published_at` a feed item may have, or None for no limit.
@@ -74,12 +80,19 @@ def feed_start():
 
 class MediaRssFeed(Rss201rev2Feed):
     """RSS 2.0 plus a Media RSS `<media:content>` per item, which Feedly and
-    other readers show as the item's preview image."""
+    other readers show as the item's preview image, and an optional
+    channel-level `<managingEditor>`, which Django's generator has no hook for."""
 
     def rss_attributes(self):
         attrs = super().rss_attributes()
         attrs["xmlns:media"] = MEDIA_RSS_NAMESPACE
         return attrs
+
+    def add_root_elements(self, handler):
+        super().add_root_elements(handler)
+        managing_editor = self.feed.get("managing_editor")
+        if managing_editor:
+            handler.addQuickElement("managingEditor", managing_editor)
 
     def add_item_elements(self, handler, item):
         super().add_item_elements(handler, item)
@@ -121,6 +134,9 @@ class BlogsFeed(Feed):
 
     def description(self, blogs):
         return blogs.search_description or strip_tags(blogs.hero_copy or "").strip()
+
+    def feed_extra_kwargs(self, blogs):
+        return {"managing_editor": feed_managing_editor(blogs)}
 
     def items(self, blogs):
         qs = blogs.get_listing_queryset().select_related(

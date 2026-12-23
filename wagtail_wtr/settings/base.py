@@ -263,6 +263,15 @@ WTRX_FEED_TITLE_SUFFIXES = {
     "siaran-pers": "Press releases",  # /indonesia/
 }
 
+# <managingEditor> for a feed, keyed by (language code, media index slug), in
+# RSS's "email" or "email (Name)" format. The address is public. FeedBurner
+# transfers a feed only to the address listed in it, and its source is
+# /blog/feed/ (which the old /feed/ redirects to), so keep this entry while
+# 350.org uses it.
+WTRX_FEED_MANAGING_EDITORS = {
+    ("en", "blog"): "350@350.org",
+}
+
 # RSS feeds list only posts published after this date (wtrx/feeds.py). Posts
 # imported from WordPress keep their original dates and were already in the
 # old site's feeds, so listing them again would show readers such as Feedly
