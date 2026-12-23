@@ -133,6 +133,17 @@ class TestBlogsFeed(FeedTestCase):
         self.assertEqual(channel.findtext("description"), "News from the movement.")
         self.assertEqual(channel.findtext("language"), "en")
 
+    def test_managing_editor_is_on_the_english_blog_feed_only(self):
+        """FeedBurner checks this address before transferring the feed's ownership."""
+        self.assertContains(
+            Client().get("/blog/feed/"),
+            "<managingEditor>350@350.org</managingEditor>",
+            count=1,
+        )
+        for path in ("/press-releases/feed/", "/brasil/blog/feed/"):
+            with self.subTest(path=path):
+                self.assertNotContains(Client().get(path), "managingEditor")
+
     def test_item_count_is_capped(self):
         with patch("wtrx.feeds.FEED_ITEM_COUNT", 1):
             self.assertEqual(len(_items(Client().get("/blog/feed/"))), 1)

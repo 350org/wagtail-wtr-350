@@ -1680,4 +1680,6 @@ root URL and its own per-Site settings rows.)
 - [x] Per-language feed titles (`WTRX_FEED_TITLES`) and a published-after cut-off
   (`WTRX_FEED_PUBLISHED_AFTER`, 8 Oct 2026) so posts from the WordPress feeds
   don't reappear as duplicates.
+- [x] `<managingEditor>` on the English blog feed (`WTRX_FEED_MANAGING_EDITORS`),
+  so FeedBurner will transfer the feed's ownership.
 - [x] `wtrx/tests/test_feeds.py`; `AGENTS.md` pitfall #102.

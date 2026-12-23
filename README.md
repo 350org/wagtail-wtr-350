@@ -959,7 +959,7 @@ Every media index page serves an RSS 2.0 feed of its newest 20 posts at
 `feed/` beneath its own URL, e.g. `/blog/feed/`, `/press-releases/feed/` or
 `/brasil/blog/feed/`. The index page and each of its posts link to it in
 `<head>` so feed readers find it automatically. A new media index gets a feed
-as soon as it is published. Three settings in `settings/base.py` shape them:
+as soon as it is published. Four settings in `settings/base.py` shape them:
 
 - `WTRX_FEED_TITLES` names each language's feeds ("350.org", "350.org
   France", ...). A language with no entry gets the site name plus its label.
@@ -968,6 +968,9 @@ as soon as it is published. Three settings in `settings/base.py` shape them:
   Update it when a press releases section is added or its slug changes.
 - `WTRX_FEED_PUBLISHED_AFTER` (8 Oct 2026) leaves out older posts, which were
   already in the WordPress site's feeds. Set it to `None` to list every post.
+- `WTRX_FEED_MANAGING_EDITORS` adds a public contact (`<managingEditor>`) to a
+  feed, by language and media index slug. Only `/blog/feed/` has one: FeedBurner
+  transfers a feed only to the address listed in it.
 
 Each item carries a `<media:content>` preview image, which Feedly and similar
 readers show.

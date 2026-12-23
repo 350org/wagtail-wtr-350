@@ -2103,6 +2103,9 @@ gate.
     slug (`imprensa`, `media`, `siaran-pers`), so a new or renamed section
     must be added there or its feed is titled like the blog's. The
     autodiscovery `<link>` uses the same helper.
+    `WTRX_FEED_MANAGING_EDITORS`, keyed by (language code, slug), adds a
+    channel `<managingEditor>`; the English blog feed has one because
+    FeedBurner transfers a feed only to the address listed in it.
     Each item's `<media:content>` (`MediaRssFeed`, a feed generator subclass)
     is the post's `meta_image`, else `get_card_image()`, else the site's
     `default_meta_image`, at og:image's own rendition spec
