@@ -922,6 +922,20 @@ EMAIL_HOST_PASSWORD=...
 DEFAULT_FROM_EMAIL=hello@mysite.com
 ```
 
+### Admin login and password resets
+
+`/admin/login/` is the only page that accepts a password. `/django-admin/`
+redirects there when you're logged out.
+
+There is no "forgot password" link: both public reset forms are turned off
+(`WAGTAIL_PASSWORD_RESET_ENABLED` and `SOCIALACCOUNT_ONLY` in
+`settings/base.py`), because they let anyone send reset emails to staff. To set
+someone's password, a superuser edits them in **Settings > Users**, or runs:
+
+```bash
+python manage.py changepassword <username>
+```
+
 ### Cloudflare cache invalidation (optional)
 
 When Cloudflare is in front of your site, set these two environment variables and

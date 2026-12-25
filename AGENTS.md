@@ -2122,3 +2122,18 @@ gate.
     own frontend-cache handler purges both when the index is published, and
     `purge_page_with_related()` purges a post's parent `Blogs` at both paths
     when the post is published, unpublished or renamed.
+
+104. **`/admin/login/` is the only page that accepts a password, and there
+    is no self-service reset.** Three libraries each ship their own login
+    and reset pages, so a change has to cover all of them:
+    - **Django admin:** `views.django_admin_login` is mounted above
+      `admin.site.urls` in `urls.py`, shadowing `/django-admin/login/` with
+      a redirect to the Wagtail login. It must stay above it.
+    - **Wagtail:** `WAGTAIL_PASSWORD_RESET_ENABLED = False` 404s
+      `/admin/password_reset/`, including links already sent.
+    - **allauth:** `SOCIALACCOUNT_ONLY = True` removes `/accounts/`'s
+      password, email and signup routes and leaves only Google sign-in.
+      Without it, allauth's reset also sends links to accounts with no
+      password (every SSO account), which Wagtail's never did.
+    The password form at `/admin/login/` stays as the fallback for a Google
+    outage. `test_admin_login.py` covers every route.
