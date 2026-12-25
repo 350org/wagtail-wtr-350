@@ -1,8 +1,11 @@
 import logging
 
 import requests
+from django.contrib import admin
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
@@ -163,6 +166,26 @@ def actionkit_inline_signup(request):
             payload["redirect_is_default"],
         ) = redirect
     return JsonResponse(payload)
+
+
+def django_admin_login(request):
+    """
+    Replaces Django admin's own login form, so the Wagtail login page is the
+    only place on the site that accepts a password.
+
+    Mounted over /django-admin/login/ in urls.py. It never reads credentials,
+    so a direct POST can't log anyone in either. Someone already logged in
+    without Django admin access gets a 403 rather than a redirect, since the
+    login page would only send them back here.
+    """
+    if admin.site.has_permission(request):
+        return redirect("admin:index")
+    if request.user.is_authenticated:
+        raise PermissionDenied
+    return redirect_to_login(
+        request.GET.get("next") or reverse("admin:index"),
+        login_url=reverse("wagtailadmin_login"),
+    )
 
 
 def no_cms_access(request):

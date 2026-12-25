@@ -512,6 +512,17 @@ SOCIALACCOUNT_LOGIN_ON_GET = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
 
+# Self-service password resets are off, so nobody can send staff reset emails
+# from a public form. Each setting covers one of the two forms, and also kills
+# links already sent. A superuser sets a new password in Settings > Users, or
+# with `manage.py changepassword <username>`.
+# - Wagtail's /admin/password_reset/ (404s, and its login page link goes).
+WAGTAIL_PASSWORD_RESET_ENABLED = False
+# - allauth's /accounts/password/reset/. This removes every allauth page that
+#   takes a password or email; only the Google sign-in routes stay. It requires
+#   ACCOUNT_EMAIL_VERIFICATION = "none", set above.
+SOCIALACCOUNT_ONLY = True
+
 WTRX_GOOGLE_SSO_DOMAIN = os.environ.get("WTRX_GOOGLE_SSO_DOMAIN", "")
 WTRX_GOOGLE_SSO_ONLY = os.environ.get("WTRX_GOOGLE_SSO_ONLY", "false").lower() in (
     "true",

@@ -14,6 +14,8 @@ from wtrx import views
 from wtrx.i18n import named_i18n_patterns
 
 urlpatterns = [
+    # Must stay above admin.site.urls: it shadows Django admin's login form.
+    path("django-admin/login/", views.django_admin_login, name="django_admin_login"),
     path("django-admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
     path("admin/", include(wagtailadmin_urls)),
